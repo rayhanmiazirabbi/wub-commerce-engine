@@ -1,0 +1,140 @@
+.wub-qb {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-block-start: 0.5rem;
+}
+
+.wub-qv-btn,
+.wub-qa-btn {
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.875rem;
+	padding: 0.4em 0.9em;
+	border: 1px solid currentcolor;
+	border-radius: var(--wp--custom--radius--sm, 4px);
+	background: transparent;
+	color: inherit;
+}
+
+.wub-qv-btn:disabled,
+.wub-qa-btn:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.wub-qv {
+	width: min(52rem, calc(100vw - 2rem));
+	max-height: calc(100dvh - 2rem);
+	padding: 1.5rem;
+	border: 0;
+	border-radius: var(--wp--custom--radius--md, 8px);
+	background: var(--wp--preset--color--base, #fff);
+	color: var(--wp--preset--color--contrast, #111);
+	overflow: auto;
+}
+
+.wub-qv::backdrop {
+	background: rgb(0 0 0 / 0.5);
+}
+
+.wub-qv__close {
+	position: absolute;
+	inset-block-start: 0.5rem;
+	inset-inline-end: 0.5rem;
+	width: 2.75rem;
+	height: 2.75rem;
+	font-size: 1.5rem;
+	line-height: 1;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.wub-qv__body {
+	display: grid;
+	gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+	.wub-qv__body:has(.wub-qv__img) {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+.wub-qv__img {
+	width: 100%;
+	height: auto;
+	border-radius: var(--wp--custom--radius--sm, 4px);
+}
+
+.wub-qv__title {
+	margin: 0 0 0.5rem;
+	font-size: 1.5rem;
+}
+
+.wub-qv__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem;
+	margin-block-start: 1rem;
+}
+
+.wub-sticky {
+	position: fixed;
+	inset-inline: 0;
+	inset-block-end: 0;
+	z-index: 50;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.75rem 1rem;
+	padding-block-end: max(0.75rem, env(safe-area-inset-bottom));
+	background: var(--wp--preset--color--base, #fff);
+	color: var(--wp--preset--color--contrast, #111);
+	box-shadow: 0 -2px 12px rgb(0 0 0 / 0.12);
+}
+
+.wub-sticky[hidden] {
+	display: none;
+}
+
+.wub-sticky__info {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.wub-sticky__title {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The mobile bottom navigation owns the bottom edge on small screens. */
+@media (max-width: 782px) {
+	.wub-sticky {
+		inset-block-end: var(--wub-bottom-nav-height, 0px);
+	}
+}
+
+.wub-buy-now {
+	margin-inline-start: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.wub-qv[open] {
+		animation: wub-qv-in 0.18s ease-out;
+	}
+
+	@keyframes wub-qv-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+}

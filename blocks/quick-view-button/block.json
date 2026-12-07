@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/quick-view-button",
+	"title": "Quick view and quick add",
+	"category": "woocommerce",
+	"description": "Quick view and quick add buttons for the product in a card or loop.",
+	"textdomain": "wub-commerce-engine",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true } },
+	"editorScript": "file:./editor.js"
+}
