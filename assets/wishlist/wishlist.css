@@ -1,0 +1,12 @@
+.wub-wl-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 2.75rem; padding: 0.5rem 1rem; border: 1px solid var(--wp--preset--color--border, #e4e2dd); border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.wub-wl-btn::before { content: "\2661"; font-size: 1.25em; line-height: 1; }
+.wub-wl-btn[aria-pressed="true"]::before { content: "\2665"; color: var(--wp--preset--color--accent, #1a56db); }
+.wub-wl-btn:focus-visible, .wub-wl__remove:focus-visible, .wub-wl__link:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+.wub-wl__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.wub-wl__item { display: grid; gap: 0.5rem; align-content: start; }
+.wub-wl__link { display: grid; gap: 0.25rem; color: inherit; text-decoration: none; }
+.wub-wl__img { inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.wub-wl__name { font-weight: 600; overflow-wrap: anywhere; }
+.wub-wl__price { font-size: 0.875em; opacity: 0.8; }
+.wub-wl__remove { justify-self: start; min-block-size: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--wp--preset--color--border, #e4e2dd); border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.wub-wl__empty[hidden] { display: none; }

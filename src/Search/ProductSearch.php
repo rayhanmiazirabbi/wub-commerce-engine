@@ -59,7 +59,7 @@ final class ProductSearch {
 			if ( ! $product instanceof \WC_Product || 'publish' !== $product->get_status() || ! $product->is_visible() ) {
 				continue;
 			}
-			$rows[] = $this->row( $product );
+			$rows[] = ProductRow::from( $product );
 		}
 
 		/**
@@ -72,25 +72,5 @@ final class ProductSearch {
 
 		set_transient( $key, $rows, self::CACHE_TTL );
 		return $rows;
-	}
-
-	/**
-	 * Shape one product for the REST response. Plain text only; the client escapes nothing it renders as markup.
-	 *
-	 * @param \WC_Product $product Product.
-	 * @return array<string,mixed>
-	 */
-	private function row( \WC_Product $product ): array {
-		$image_id = $product->get_image_id();
-
-		return array(
-			'id'       => $product->get_id(),
-			'title'    => wp_strip_all_tags( $product->get_name() ),
-			'url'      => get_permalink( $product->get_id() ),
-			'image'    => $image_id ? (string) wp_get_attachment_image_url( (int) $image_id, 'thumbnail' ) : '',
-			'price'    => html_entity_decode( wp_strip_all_tags( $product->get_price_html() ), ENT_QUOTES, 'UTF-8' ),
-			'sku'      => $product->get_sku(),
-			'in_stock' => $product->is_in_stock(),
-		);
 	}
 }

@@ -1,0 +1,7 @@
+.wub-rv[hidden] { display: none; }
+.wub-rv__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.wub-rv__link { display: grid; gap: 0.25rem; color: inherit; text-decoration: none; }
+.wub-rv__img { inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.wub-rv__name { font-weight: 600; overflow-wrap: anywhere; }
+.wub-rv__price { font-size: 0.875em; opacity: 0.8; }
+.wub-rv__link:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }

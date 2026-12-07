@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/recently-viewed",
+	"title": "Recently viewed products",
+	"category": "woocommerce",
+	"description": "Products the shopper viewed recently, remembered in their own browser.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"title": { "type": "string", "default": "Recently viewed" },
+		"limit": { "type": "number", "default": 6 }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}
