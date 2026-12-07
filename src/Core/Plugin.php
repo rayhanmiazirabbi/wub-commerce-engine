@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace WubEngine\Core;
 
 use WubEngine\Admin\ModuleManager;
+use WubEngine\Modules\CartExtras\CartExtras;
 use WubEngine\Modules\Compare\Compare;
 use WubEngine\Modules\InstantSearch\InstantSearch;
 use WubEngine\Modules\Promotions\Promotions;
@@ -84,6 +85,7 @@ final class Plugin {
 		}
 		$this->booted = true;
 
+		$this->registry->add( new CartExtras( $this->settings ) );
 		$this->registry->add( new Compare( $this->settings ) );
 		$this->registry->add( new InstantSearch( $this->settings ) );
 		$this->registry->add( new Promotions( $this->settings ) );

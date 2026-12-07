@@ -1,0 +1,11 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/free-shipping-progress",
+	"title": "Free shipping progress",
+	"category": "woocommerce",
+	"description": "Shows how much more to spend for free shipping, from your real free shipping rules. Hidden when no minimum-spend free shipping applies.",
+	"textdomain": "wub-commerce-engine",
+	"supports": { "html": false, "align": [ "wide", "full" ], "color": { "text": true, "background": true }, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}

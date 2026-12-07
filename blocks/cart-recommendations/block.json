@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/cart-recommendations",
+	"title": "Cart recommendations",
+	"category": "woocommerce",
+	"description": "Cross-sell products set on the items in the cart. Hidden when there are none.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"limit": { "type": "number", "default": 4 }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}
