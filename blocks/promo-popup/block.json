@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/promo-popup",
+	"title": "Coupon popup",
+	"category": "woocommerce",
+	"description": "Offers a real WooCommerce coupon once per visitor period. Never shown on cart or checkout, or when the coupon is expired or used up.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"heading": { "type": "string", "default": "" },
+		"text": { "type": "string", "default": "" },
+		"couponCode": { "type": "string", "default": "" },
+		"delay": { "type": "number", "default": 8 },
+		"hideDays": { "type": "number", "default": 7 }
+	},
+	"supports": { "html": false },
+	"editorScript": "file:./editor.js"
+}

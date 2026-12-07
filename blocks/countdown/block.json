@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/countdown",
+	"title": "Sale countdown",
+	"category": "woocommerce",
+	"description": "Counts down to the product's scheduled sale end date. Hidden when there is no sale end date.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"productId": { "type": "number", "default": 0 },
+		"label": { "type": "string", "default": "" }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "color": { "text": true, "background": true }, "typography": { "fontSize": true }, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}

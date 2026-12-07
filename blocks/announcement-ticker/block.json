@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/announcement-ticker",
+	"title": "Announcement ticker",
+	"category": "woocommerce",
+	"description": "Scrolling announcements you write, optionally shown only between two dates.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"messages": { "type": "string", "default": "" },
+		"startsAt": { "type": "string", "default": "" },
+		"endsAt": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "color": { "text": true, "background": true }, "spacing": { "padding": true } },
+	"editorScript": "file:./editor.js"
+}

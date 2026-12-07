@@ -1,0 +1,22 @@
+.wub-cd__time { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.wub-tk { display: flex; align-items: center; gap: 1rem; padding-block: 0.5rem; overflow: hidden; }
+.wub-tk__list { display: flex; gap: 3rem; flex: 1; min-inline-size: 0; margin: 0; padding: 0; list-style: none; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.wub-tk__pause { flex: none; font: inherit; font-size: 0.8em; cursor: pointer; }
+.wub-tk[data-ready] .wub-tk__list { overflow: hidden; }
+.wub-tk[data-ready] .wub-tk__list li { animation: wub-tk-scroll 20s linear infinite; }
+.wub-tk[data-paused] .wub-tk__list li,
+.wub-tk:hover .wub-tk__list li,
+.wub-tk:focus-within .wub-tk__list li { animation-play-state: paused; }
+@keyframes wub-tk-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+	.wub-tk[data-ready] .wub-tk__list li { animation: none; }
+}
+
+.wub-pop { max-inline-size: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.3); }
+.wub-pop::backdrop { background: rgb(0 0 0 / 0.5); }
+.wub-pop__title { margin-block: 0 0.5rem; }
+.wub-pop__code { display: flex; align-items: center; gap: 0.75rem; }
+.wub-pop__code code { font-size: 1.25em; padding: 0.25rem 0.5rem; border: 1px dashed currentcolor; border-radius: 4px; }
+.wub-pop button { font: inherit; cursor: pointer; }
+.wub-pop button:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
