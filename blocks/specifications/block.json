@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/specifications",
+	"title": "Product specifications",
+	"category": "woocommerce",
+	"description": "A table of the product's attributes, weight and dimensions. Hidden when the product has none.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"productId": { "type": "number", "default": 0 }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}

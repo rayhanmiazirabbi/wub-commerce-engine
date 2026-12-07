@@ -1,0 +1,13 @@
+.wub-sg__dialog { max-inline-size: min(40rem, calc(100vw - 2rem)); max-block-size: 85vh; padding: 1.5rem; border: 0; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.3); }
+.wub-sg__dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.wub-sg__title { margin-block: 0 1rem; }
+.wub-sg__body { overflow-x: auto; }
+.wub-sg__dialog button { font: inherit; cursor: pointer; }
+.wub-sg__close { margin-block-start: 1rem; }
+.wub-sg button:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+
+.wub-spec .woocommerce-product-attributes { inline-size: 100%; border-collapse: collapse; }
+.wub-spec .woocommerce-product-attributes th,
+.wub-spec .woocommerce-product-attributes td { padding: 0.5rem 0.75rem; border-block-end: 1px solid color-mix(in srgb, currentcolor 15%, transparent); text-align: start; }
+.wub-spec .woocommerce-product-attributes th { inline-size: 35%; font-weight: 600; }
+.wub-spec .woocommerce-product-attributes p { margin: 0; }

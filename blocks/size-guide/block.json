@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/size-guide",
+	"title": "Size guide",
+	"category": "woocommerce",
+	"description": "A button that opens your size guide (any blocks, such as a table) in a dialog. Optionally limited to chosen product categories.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"label": { "type": "string", "default": "" },
+		"categories": { "type": "array", "items": { "type": "string" }, "default": [] }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true } },
+	"editorScript": "file:./editor.js"
+}
