@@ -1,0 +1,99 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package WubEngine
+ */
+
+declare( strict_types=1 );
+
+namespace WubEngine\Core;
+
+use WubEngine\Admin\ModuleManager;
+use WubEngine\Modules\InstantSearch\InstantSearch;
+use WubEngine\Modules\Swatches\Swatches;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Boots the engine and its modules.
+ */
+final class Plugin {
+
+	/**
+	 * Singleton.
+	 *
+	 * @var Plugin|null
+	 */
+	private static ?Plugin $instance = null;
+
+	/**
+	 * Whether boot() already ran.
+	 *
+	 * @var bool
+	 */
+	private bool $booted = false;
+
+	/**
+	 * Module on/off state.
+	 *
+	 * @var Settings
+	 */
+	private Settings $settings;
+
+	/**
+	 * Module registry.
+	 *
+	 * @var ModuleRegistry
+	 */
+	private ModuleRegistry $registry;
+
+	/**
+	 * Shared instance.
+	 */
+	public static function instance(): Plugin {
+		return self::$instance ??= new self();
+	}
+
+	/**
+	 * Build the settings and registry.
+	 */
+	private function __construct() {
+		$this->settings = new Settings();
+		$this->registry = new ModuleRegistry( $this->settings );
+	}
+
+	/**
+	 * Module registry accessor.
+	 */
+	public function registry(): ModuleRegistry {
+		return $this->registry;
+	}
+
+	/**
+	 * Register modules, then hook the enabled ones.
+	 */
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
+		$this->booted = true;
+
+		$this->registry->add( new InstantSearch( $this->settings ) );
+		$this->registry->add( new Swatches( $this->settings ) );
+
+		/**
+		 * Register engine modules.
+		 *
+		 * @param ModuleRegistry $registry Add modules with $registry->add().
+		 * @param Settings       $settings Pass to module constructors.
+		 */
+		do_action( 'wub_engine_register_modules', $this->registry, $this->settings );
+
+		$this->registry->boot();
+
+		if ( is_admin() ) {
+			( new ModuleManager( $this->registry ) )->register();
+		}
+	}
+}

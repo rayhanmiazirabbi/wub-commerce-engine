@@ -1,0 +1,10 @@
+/* Swatches replace the dropdown visually; the select stays in the DOM for forms and as the no-JS fallback. */
+.wub-swatch-select { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.wub-swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.25rem; }
+.wub-swatch { all: unset; box-sizing: border-box; display: inline-flex; inline-size: 2.5rem; block-size: 2.5rem; padding: 3px; border: 2px solid var(--wp--preset--color--border, #e4e2dd); border-radius: 50%; cursor: pointer; }
+.wub-swatch:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+.wub-swatch[aria-pressed="true"] { border-color: var(--wp--preset--color--accent, #1a56db); }
+.wub-swatch:disabled { opacity: 0.35; cursor: not-allowed; }
+.wub-swatch__chip { display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%); }
+.wub-swatch__chip img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+@media (pointer: coarse) { .wub-swatch { inline-size: 2.75rem; block-size: 2.75rem; } }

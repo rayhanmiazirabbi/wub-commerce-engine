@@ -1,0 +1,10 @@
+parameters:
+	level: 6
+	phpVersion: 80200
+	paths:
+		- wub-commerce-engine.php
+		- src
+	bootstrapFiles:
+		- phpstan-bootstrap.php
+	scanFiles:
+		- ../../themes/wub-shop/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
