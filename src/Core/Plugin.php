@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace WubEngine\Core;
 
 use WubEngine\Admin\ModuleManager;
+use WubEngine\Modules\Compare\Compare;
 use WubEngine\Modules\InstantSearch\InstantSearch;
 use WubEngine\Modules\RecentlyViewed\RecentlyViewed;
 use WubEngine\Modules\Swatches\Swatches;
@@ -81,6 +82,7 @@ final class Plugin {
 		}
 		$this->booted = true;
 
+		$this->registry->add( new Compare( $this->settings ) );
 		$this->registry->add( new InstantSearch( $this->settings ) );
 		$this->registry->add( new RecentlyViewed( $this->settings ) );
 		$this->registry->add( new Swatches( $this->settings ) );
