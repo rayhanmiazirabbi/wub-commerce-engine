@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/back-in-stock",
+	"title": "Back in stock form",
+	"category": "woocommerce",
+	"description": "Lets shoppers ask for one email when an out-of-stock product returns. Hidden while the product is in stock.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"productId": { "type": "number", "default": 0 }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}
