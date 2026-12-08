@@ -116,6 +116,16 @@ final class CheckoutEditor extends AbstractModule {
 	 */
 	public function country_rules( $locale ): array {
 		$locale = (array) $locale;
+		// The Checkout block reads labels from the locale, which overrides the default fields.
+		foreach ( (array) ( $this->config()['labels'] ?? array() ) as $key => $text ) {
+			foreach ( array_keys( $locale ) as $code ) {
+				foreach ( array( 'label', 'placeholder' ) as $attr ) {
+					if ( '' !== $text[ $attr ] ) {
+						$locale[ $code ][ $key ][ $attr ] = $text[ $attr ];
+					}
+				}
+			}
+		}
 		foreach ( (array) ( $this->config()['postcode_optional'] ?? array() ) as $code ) {
 			$locale[ $code ]['postcode']['required'] = false;
 		}

@@ -85,50 +85,43 @@ final class ReviewFilters {
 			);
 		}
 
-		$order = array( 'comment_date_gmt' => 'DESC' );
-		if ( 'helpful' === $state['sort'] ) {
-			$meta['wub_sort_helpful'] = $this->optional_clause( Reviews::HELPFUL );
-			$order                    = array(
-				'wub_sort_helpful' => 'DESC',
-				'comment_date_gmt' => 'DESC',
-			);
-		} elseif ( 'highest' === $state['sort'] || 'lowest' === $state['sort'] ) {
-			$meta['wub_sort_rating'] = $this->optional_clause( 'rating' );
-			$order                   = array(
-				'wub_sort_rating'  => 'highest' === $state['sort'] ? 'DESC' : 'ASC',
-				'comment_date_gmt' => 'DESC',
-			);
+		$meta_key = array(
+			'helpful' => Reviews::HELPFUL,
+			'highest' => 'rating',
+			'lowest'  => 'rating',
+		)[ $state['sort'] ] ?? '';
+		if ( '' !== $meta_key ) {
+			$this->sort_by_meta( $meta_key, 'lowest' === $state['sort'] ? 'ASC' : 'DESC' );
 		}
 
 		if ( $meta ) {
 			$existing           = ! empty( $args['meta_query'] ) ? array( $args['meta_query'] ) : array();
 			$args['meta_query'] = array_merge( array( 'relation' => 'AND' ), $existing, $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded to one product's reviews.
 		}
-		$args['orderby'] = $order;
-		unset( $args['order'] );
 
 		return $args;
 	}
 
 	/**
-	 * A sort clause that keeps reviews missing the meta (they sort last).
+	 * Order the next review query by a numeric comment meta value, newest first on ties.
 	 *
-	 * @param string $key Meta key.
-	 * @return array<string|int,mixed>
+	 * A correlated subquery keeps reviews that lack the meta (they sort last) and leaves
+	 * replies alone, which a meta_query orderby would drop.
+	 *
+	 * @param string $key       Meta key.
+	 * @param string $direction ASC or DESC.
 	 */
-	private function optional_clause( string $key ): array {
-		return array(
-			'relation' => 'OR',
-			array(
-				'key'     => $key,
-				'type'    => 'NUMERIC',
-				'compare' => 'EXISTS',
-			),
-			array(
-				'key'     => $key,
-				'compare' => 'NOT EXISTS',
-			),
-		);
+	private function sort_by_meta( string $key, string $direction ): void {
+		$once = function ( array $clauses ) use ( $key, $direction, &$once ): array {
+			remove_filter( 'comments_clauses', $once );
+			global $wpdb;
+			$clauses['orderby'] = $wpdb->prepare(
+				"(SELECT CAST(cm.meta_value AS DECIMAL(10,2)) FROM {$wpdb->commentmeta} cm WHERE cm.comment_id = {$wpdb->comments}.comment_ID AND cm.meta_key = %s LIMIT 1) {$direction}, {$wpdb->comments}.comment_date_gmt DESC, {$wpdb->comments}.comment_ID DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names and a fixed ASC/DESC literal.
+				$key
+			);
+			return $clauses;
+		};
+		add_filter( 'comments_clauses', $once );
 	}
 
 	/**

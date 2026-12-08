@@ -73,6 +73,10 @@ final class ProductQA extends AbstractModule {
 	public function register(): void {
 		( new QuestionRoute( new RateLimiter( 'product-question', 5, 600 ) ) )->register();
 
+		if ( is_admin() ) {
+			( new QuestionsPage() )->register();
+		}
+
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_filter( 'preprocess_comment', array( $this, 'tag_answer' ) );
 		add_filter( 'comments_template_query_args', array( $this, 'hide_from_reviews' ) );
