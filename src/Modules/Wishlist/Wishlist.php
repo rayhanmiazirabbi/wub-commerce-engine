@@ -15,6 +15,7 @@ namespace WubEngine\Modules\Wishlist;
 use WubEngine\API\RateLimiter;
 use WubEngine\API\SearchRoute;
 use WubEngine\API\WishlistRoute;
+use WubEngine\Account\AccountTab;
 use WubEngine\Core\AbstractModule;
 
 defined( 'ABSPATH' ) || exit;
@@ -69,6 +70,20 @@ final class Wishlist extends AbstractModule {
 	}
 
 	/**
+	 * Rebuild account endpoints.
+	 */
+	public function activate(): void {
+		AccountTab::flag_flush();
+	}
+
+	/**
+	 * Rebuild account endpoints.
+	 */
+	public function deactivate(): void {
+		AccountTab::flag_flush();
+	}
+
+	/**
 	 * Assets are queued by whatever renders a button or list, never globally.
 	 */
 	public function should_load_assets(): bool {
@@ -82,6 +97,11 @@ final class Wishlist extends AbstractModule {
 		( new WishlistRoute( new WishlistStore(), new RateLimiter( 'wishlist', 30, 10 ) ) )->register();
 		add_action( 'init', array( $this, 'register_blocks' ) );
 		add_action( 'woocommerce_after_add_to_cart_button', array( $this, 'echo_button' ) );
+		( new AccountTab(
+			'wishlist',
+			fn() => __( 'Wishlist', 'wub-commerce-engine' ),
+			fn() => print $this->render_list_block( array() )
+		) )->register();
 	}
 
 	/**

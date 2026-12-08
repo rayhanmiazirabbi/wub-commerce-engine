@@ -5,3 +5,4 @@
 .wub-rv__name { font-weight: 600; overflow-wrap: anywhere; }
 .wub-rv__price { font-size: 0.875em; opacity: 0.8; }
 .wub-rv__link:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+.wub-rv__none[hidden] { display: none; }

@@ -44,8 +44,20 @@
 		return;
 	}
 
+	// A block with an empty message (the account tab) shows it instead of staying hidden.
+	const showEmpty = () => {
+		blocks.forEach( ( block ) => {
+			const none = block.querySelector( '.wub-rv__none' );
+			if ( none ) {
+				none.hidden = false;
+				block.hidden = false;
+			}
+		} );
+	};
+
 	const ids = read().filter( ( id ) => id !== cfg.productId );
 	if ( ! ids.length ) {
+		showEmpty();
 		return;
 	}
 
@@ -53,6 +65,7 @@
 		.then( ( res ) => ( res.ok ? res.json() : Promise.reject( res.status ) ) )
 		.then( ( { results } ) => {
 			if ( ! results.length ) {
+				showEmpty();
 				return;
 			}
 			// Drop ids that are no longer public so they do not linger.

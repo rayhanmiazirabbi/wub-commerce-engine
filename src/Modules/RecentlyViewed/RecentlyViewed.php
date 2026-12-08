@@ -14,6 +14,7 @@ namespace WubEngine\Modules\RecentlyViewed;
 
 use WubEngine\API\RateLimiter;
 use WubEngine\API\RecentlyViewedRoute;
+use WubEngine\Account\AccountTab;
 use WubEngine\API\SearchRoute;
 use WubEngine\Core\AbstractModule;
 
@@ -69,6 +70,20 @@ final class RecentlyViewed extends AbstractModule {
 	}
 
 	/**
+	 * Rebuild account endpoints.
+	 */
+	public function activate(): void {
+		AccountTab::flag_flush();
+	}
+
+	/**
+	 * Rebuild account endpoints.
+	 */
+	public function deactivate(): void {
+		AccountTab::flag_flush();
+	}
+
+	/**
 	 * Product pages record the visit. Pages that render the block queue the script themselves.
 	 */
 	public function should_load_assets(): bool {
@@ -82,6 +97,18 @@ final class RecentlyViewed extends AbstractModule {
 		( new RecentlyViewedRoute( new RateLimiter( 'recently-viewed', 20, 10 ) ) )->register();
 		add_action( 'init', array( $this, 'register_block' ) );
 		$this->hook_assets();
+		// History lives in the browser, so the tab is a shell the script fills, with an empty message.
+		( new AccountTab(
+			'recently-viewed',
+			fn() => __( 'Recently viewed', 'wub-commerce-engine' ),
+			fn() => print $this->render_block(
+				array(
+					'title'     => '',
+					'limit'     => RecentlyViewedRoute::MAX_IDS,
+					'emptyText' => __( 'Products you view will show up here, on this device.', 'wub-commerce-engine' ),
+				)
+			)
+		) )->register();
 	}
 
 	/**
@@ -112,15 +139,19 @@ final class RecentlyViewed extends AbstractModule {
 		$title = isset( $attributes['title'] ) ? (string) $attributes['title'] : __( 'Recently viewed', 'wub-commerce-engine' );
 		$limit = isset( $attributes['limit'] ) ? max( 1, min( RecentlyViewedRoute::MAX_IDS, (int) $attributes['limit'] ) ) : 6;
 
+		$empty = isset( $attributes['emptyText'] ) ? sprintf( '<p class="wub-rv__none" hidden>%s</p>', esc_html( (string) $attributes['emptyText'] ) ) : '';
+		$head  = '' !== $title ? sprintf( '<h2 class="wub-rv__title">%s</h2>', esc_html( $title ) ) : '';
+
 		return sprintf(
-			'<section %1$s hidden><h2 class="wub-rv__title">%2$s</h2><ul class="wub-rv__list"></ul></section>',
+			'<section %1$s hidden>%2$s%3$s<ul class="wub-rv__list"></ul></section>',
 			get_block_wrapper_attributes(
 				array(
 					'class'      => 'wub-rv',
 					'data-limit' => (string) $limit,
 				)
 			),
-			esc_html( $title )
+			$head,
+			$empty
 		);
 	}
 

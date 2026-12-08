@@ -7,3 +7,6 @@
 .wub-bis__status { margin: 0; min-block-size: 1.5em; }
 .wub-bis__trap { position: absolute; inset-inline-start: -10000px; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .wub-bis__form :focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+.wub-stock-alerts { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.wub-stock-alerts__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--wp--preset--color--border, #e4e2dd); border-radius: 6px; }
+.wub-stock-alerts__item form { margin: 0; }

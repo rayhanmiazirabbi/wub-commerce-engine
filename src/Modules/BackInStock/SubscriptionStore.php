@@ -135,4 +135,42 @@ final class SubscriptionStore {
 		global $wpdb;
 		return (int) $wpdb->delete( $this->table(), array( 'email' => strtolower( $email ) ), array( '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 	}
+
+	/**
+	 * Subscriptions made while signed in to an account, newest first.
+	 *
+	 * Matched on the account id only, so registering with someone else's email address shows nothing.
+	 *
+	 * @param int $user_id Account id.
+	 * @return array<int,object{id:string,product_id:string,variation_id:string,created_gmt:string}>
+	 */
+	public function for_user( int $user_id ): array {
+		global $wpdb;
+		if ( $user_id < 1 ) {
+			return array();
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, product_id, variation_id, created_gmt FROM ' . $this->table() . ' WHERE user_id = %d ORDER BY id DESC LIMIT 100', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+				$user_id
+			)
+		);
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Delete one subscription, only if it belongs to the account.
+	 *
+	 * @param int $id      Row id.
+	 * @param int $user_id Account id.
+	 * @return bool Whether a row was removed.
+	 */
+	public function delete_for_user( int $id, int $user_id ): bool {
+		global $wpdb;
+		if ( $user_id < 1 ) {
+			return false;
+		}
+		return (int) $wpdb->delete( $this->table(), array( 'id' => $id, 'user_id' => $user_id ), array( '%d', '%d' ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+	}
 }

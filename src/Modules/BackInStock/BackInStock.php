@@ -14,6 +14,7 @@ declare( strict_types=1 );
 
 namespace WubEngine\Modules\BackInStock;
 
+use WubEngine\Account\AccountTab;
 use WubEngine\API\RateLimiter;
 use WubEngine\API\SearchRoute;
 use WubEngine\API\StockSubscribeRoute;
@@ -30,6 +31,7 @@ final class BackInStock extends AbstractModule {
 	private const HANDLE = 'wub-engine-back-in-stock';
 	private const JOB    = 'wub_engine_bis_notify';
 	private const BATCH  = 25;
+	private const UNSUB  = 'wub_engine_stock_unsubscribe';
 
 	/**
 	 * Whether the assets are already queued for this request.
@@ -85,6 +87,7 @@ final class BackInStock extends AbstractModule {
 	 */
 	public function activate(): void {
 		$this->store()->install();
+		AccountTab::flag_flush();
 	}
 
 	/**
@@ -95,6 +98,7 @@ final class BackInStock extends AbstractModule {
 			as_unschedule_all_actions( self::JOB );
 		}
 		wp_clear_scheduled_hook( self::JOB );
+		AccountTab::flag_flush();
 	}
 
 	/**
@@ -107,6 +111,8 @@ final class BackInStock extends AbstractModule {
 		add_action( 'woocommerce_product_set_stock_status', array( $this, 'on_stock_status' ), 10, 2 );
 		add_action( 'woocommerce_variation_set_stock_status', array( $this, 'on_stock_status' ), 10, 2 );
 		add_action( self::JOB, array( $this, 'send_batch' ), 10, 2 );
+		add_action( 'admin_post_' . self::UNSUB, array( $this, 'handle_unsubscribe' ) );
+		( new AccountTab( 'stock-alerts', fn() => __( 'Stock alerts', 'wub-commerce-engine' ), array( $this, 'render_account_tab' ) ) )->register();
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'add_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'add_eraser' ) );
 	}
@@ -188,6 +194,56 @@ final class BackInStock extends AbstractModule {
 	 */
 	private function send_email( string $to, \WC_Product $product ): bool {
 		return EmailTemplates::send( EmailTemplates::BACK_IN_STOCK, $to, $product );
+	}
+
+	/**
+	 * Account tab: the signed-in customer's waiting back-in-stock requests, each with a remove button.
+	 */
+	public function render_account_tab(): void {
+		$rows = $this->store()->for_user( get_current_user_id() );
+		if ( ! $rows ) {
+			echo '<div class="woocommerce-info">' . esc_html__( 'You are not waiting on any out-of-stock products. Use "Email me when it is back" on a product to add one.', 'wub-commerce-engine' ) . '</div>';
+			return;
+		}
+
+		echo '<p>' . esc_html__( 'We email you once when each of these is back in stock, then remove the request.', 'wub-commerce-engine' ) . '</p><ul class="wub-stock-alerts">';
+		foreach ( $rows as $row ) {
+			$product = wc_get_product( (int) ( $row->variation_id ? $row->variation_id : $row->product_id ) );
+			if ( ! $product instanceof \WC_Product ) {
+				continue;
+			}
+			$name = $product->get_name();
+			if ( $product instanceof \WC_Product_Variation ) {
+				$name = get_the_title( (int) $row->product_id ) . ' (' . wp_strip_all_tags( wc_get_formatted_variation( $product, true, false ) ) . ')';
+			}
+			echo '<li class="wub-stock-alerts__item"><a href="' . esc_url( $product->get_permalink() ) . '">' . esc_html( $name ) . '</a>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( self::UNSUB . $row->id );
+			printf(
+				'<input type="hidden" name="action" value="%1$s"><input type="hidden" name="subscription" value="%2$d"><button type="submit" class="button" aria-label="%4$s">%3$s</button>',
+				esc_attr( self::UNSUB ),
+				(int) $row->id,
+				esc_html__( 'Remove', 'wub-commerce-engine' ),
+				/* translators: %s: product name */
+				esc_attr( sprintf( __( 'Remove stock alert for %s', 'wub-commerce-engine' ), $name ) )
+			);
+			echo '</form></li>';
+		}
+		echo '</ul>';
+	}
+
+	/**
+	 * Remove one of the signed-in customer's requests.
+	 */
+	public function handle_unsubscribe(): void {
+		$id = isset( $_POST['subscription'] ) ? absint( $_POST['subscription'] ) : 0;
+		check_admin_referer( self::UNSUB . $id );
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Please log in first.', 'wub-commerce-engine' ), 403 );
+		}
+		$this->store()->delete_for_user( $id, get_current_user_id() );
+		wp_safe_redirect( wc_get_endpoint_url( 'stock-alerts', '', wc_get_page_permalink( 'myaccount' ) ) );
+		exit;
 	}
 
 	/**
