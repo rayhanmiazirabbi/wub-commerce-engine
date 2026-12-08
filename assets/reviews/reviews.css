@@ -7,3 +7,7 @@
 .wub-rev__vote { margin: 0.5rem 0 0; }
 .wub-rev__helpful { font: inherit; cursor: pointer; }
 .wub-rev__helpful:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+.wub-photos { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wub-photos img { display: block; inline-size: 4.5rem; block-size: 4.5rem; object-fit: cover; }
+.comment-form-wub-photos { display: grid; gap: 0.25rem; }
+.wub-photos__note { min-block-size: 1.5em; }
