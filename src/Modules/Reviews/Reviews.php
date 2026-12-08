@@ -54,7 +54,7 @@ final class Reviews extends AbstractModule {
 	 * Module description.
 	 */
 	public function description(): string {
-		return __( 'Rating breakdown bars from real review counts, a helpful vote on each review, and photo uploads on reviews.', 'wub-commerce-engine' );
+		return __( 'Rating breakdown bars from real review counts, a helpful vote on each review, photo uploads, and sorting and filtering of the review list.', 'wub-commerce-engine' );
 	}
 
 	/**
@@ -71,6 +71,7 @@ final class Reviews extends AbstractModule {
 		( new ReviewHelpfulRoute( new RateLimiter( 'review-helpful', 20, 600 ) ) )->register();
 
 		( new ReviewPhotos() )->register();
+		( new ReviewFilters() )->register();
 
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_action( 'woocommerce_review_after_comment_text', array( $this, 'render_vote' ), 20 );

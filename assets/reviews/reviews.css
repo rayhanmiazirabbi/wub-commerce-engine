@@ -11,3 +11,7 @@
 .wub-photos img { display: block; inline-size: 4.5rem; block-size: 4.5rem; object-fit: cover; }
 .comment-form-wub-photos { display: grid; gap: 0.25rem; }
 .wub-photos__note { min-block-size: 1.5em; }
+.wub-revf { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
+.wub-revf label { display: grid; gap: 0.25rem; }
+.wub-revf .wub-revf__check { display: flex; align-items: center; gap: 0.35rem; }
+.wub-revf select, .wub-revf button { font: inherit; }

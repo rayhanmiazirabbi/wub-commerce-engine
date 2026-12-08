@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/review-filters",
+	"title": "Review sort and filter",
+	"category": "woocommerce",
+	"description": "Sort reviews by recent, helpful or rating, and filter by star level or photos. Hidden until the product has a review.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"productId": { "type": "number", "default": 0 }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}
