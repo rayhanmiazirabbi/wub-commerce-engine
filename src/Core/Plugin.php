@@ -15,6 +15,7 @@ use WubEngine\Modules\CartExtras\CartExtras;
 use WubEngine\Modules\Compare\Compare;
 use WubEngine\Modules\InstantSearch\InstantSearch;
 use WubEngine\Modules\ProductInfo\ProductInfo;
+use WubEngine\Modules\ProductQA\ProductQA;
 use WubEngine\Modules\Promotions\Promotions;
 use WubEngine\Modules\QuickBuy\QuickBuy;
 use WubEngine\Modules\RecentlyViewed\RecentlyViewed;
@@ -92,6 +93,7 @@ final class Plugin {
 		$this->registry->add( new Compare( $this->settings ) );
 		$this->registry->add( new InstantSearch( $this->settings ) );
 		$this->registry->add( new ProductInfo( $this->settings ) );
+		$this->registry->add( new ProductQA( $this->settings ) );
 		$this->registry->add( new Promotions( $this->settings ) );
 		$this->registry->add( new QuickBuy( $this->settings ) );
 		$this->registry->add( new RecentlyViewed( $this->settings ) );
