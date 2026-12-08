@@ -1,0 +1,62 @@
+.wub-ms-form > [data-wub-step]:not(.wub-ms-on) {
+	display: none !important;
+}
+
+.wub-ms-progress {
+	display: flex;
+	gap: 0.5rem;
+	margin: 0 0 1.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.wub-ms-progress li {
+	flex: 1;
+	padding-top: 0.5rem;
+	border-top: 4px solid currentcolor;
+	opacity: 0.45;
+	font-size: 0.875em;
+}
+
+.wub-ms-progress li[aria-current="step"] {
+	opacity: 1;
+	font-weight: 600;
+}
+
+.wub-ms-progress li.is-done {
+	opacity: 0.8;
+}
+
+.wub-ms-nav {
+	display: flex;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
+}
+
+.wub-ms-nav .wub-ms-next {
+	margin-inline-start: auto;
+}
+
+.wub-ms-nav button[hidden] {
+	display: none;
+}
+
+.wub-ms-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.wub-ms-form > .wub-ms-on {
+		animation: wub-ms-in 0.2s ease-out;
+	}
+}
+
+@keyframes wub-ms-in {
+	from {
+		opacity: 0;
+	}
+}
