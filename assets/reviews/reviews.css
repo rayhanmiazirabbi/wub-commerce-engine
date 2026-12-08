@@ -1,0 +1,9 @@
+.wub-rev__avg { margin: 0 0 0.5rem; }
+.wub-rev__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-inline-size: 26rem; }
+.wub-rev__row { display: grid; grid-template-columns: 5rem 1fr 2.5rem; align-items: center; gap: 0.5rem; }
+.wub-rev__bar { block-size: 0.5rem; background: color-mix(in srgb, currentcolor 15%, transparent); border-radius: 999px; overflow: hidden; }
+.wub-rev__bar > span { display: block; block-size: 100%; background: currentcolor; }
+.wub-rev__n { text-align: end; }
+.wub-rev__vote { margin: 0.5rem 0 0; }
+.wub-rev__helpful { font: inherit; cursor: pointer; }
+.wub-rev__helpful:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }

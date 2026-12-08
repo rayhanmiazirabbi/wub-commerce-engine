@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/review-summary",
+	"title": "Review rating breakdown",
+	"category": "woocommerce",
+	"description": "Average rating and a bar per star level, from the product's real reviews. Hidden until the first review.",
+	"textdomain": "wub-commerce-engine",
+	"attributes": {
+		"productId": { "type": "number", "default": 0 }
+	},
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "spacing": { "margin": true, "padding": true } },
+	"editorScript": "file:./editor.js"
+}

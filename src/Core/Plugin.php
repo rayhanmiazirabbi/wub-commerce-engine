@@ -19,6 +19,7 @@ use WubEngine\Modules\ProductQA\ProductQA;
 use WubEngine\Modules\Promotions\Promotions;
 use WubEngine\Modules\QuickBuy\QuickBuy;
 use WubEngine\Modules\RecentlyViewed\RecentlyViewed;
+use WubEngine\Modules\Reviews\Reviews;
 use WubEngine\Modules\Swatches\Swatches;
 use WubEngine\Modules\Wishlist\Wishlist;
 
@@ -97,6 +98,7 @@ final class Plugin {
 		$this->registry->add( new Promotions( $this->settings ) );
 		$this->registry->add( new QuickBuy( $this->settings ) );
 		$this->registry->add( new RecentlyViewed( $this->settings ) );
+		$this->registry->add( new Reviews( $this->settings ) );
 		$this->registry->add( new Swatches( $this->settings ) );
 		$this->registry->add( new Wishlist( $this->settings ) );
 
