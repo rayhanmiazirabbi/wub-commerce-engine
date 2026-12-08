@@ -130,9 +130,11 @@ final class Compare extends AbstractModule {
 		$this->queue();
 
 		return sprintf(
-			'<div %1$s><p class="wub-cmp__empty" hidden>%2$s</p><div class="wub-cmp__scroll" role="region" tabindex="0" aria-label="%3$s" hidden></div></div>',
+			'<div %1$s><div class="wub-cmp__empty" hidden><h2 class="wub-cmp__empty-title">%2$s</h2><p>%3$s</p>%4$s</div><div class="wub-cmp__scroll" role="region" tabindex="0" aria-label="%5$s" hidden></div></div>',
 			get_block_wrapper_attributes( array( 'class' => 'wub-cmp' ) ),
-			esc_html__( 'Nothing to compare yet. Use the compare button on products to add up to four.', 'wub-commerce-engine' ),
+			esc_html__( 'Nothing to compare yet', 'wub-commerce-engine' ),
+			esc_html__( 'Use the compare button on products to add up to four.', 'wub-commerce-engine' ),
+			\WubEngine\Core\EmptyState::shop_link(),
 			esc_attr__( 'Product comparison', 'wub-commerce-engine' )
 		);
 	}

@@ -18,6 +18,7 @@ use WubEngine\API\RateLimiter;
 use WubEngine\API\SearchRoute;
 use WubEngine\API\StockSubscribeRoute;
 use WubEngine\Core\AbstractModule;
+use WubEngine\Emails\EmailTemplates;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -186,19 +187,7 @@ final class BackInStock extends AbstractModule {
 	 * @param \WC_Product $product Product or variation that is back.
 	 */
 	private function send_email( string $to, \WC_Product $product ): bool {
-		$mailer = WC()->mailer();
-		/* translators: %s: product name */
-		$subject = sprintf( __( '%s is back in stock', 'wub-commerce-engine' ), $product->get_name() );
-		$body    = sprintf(
-			'<p>%1$s</p><p><a href="%2$s">%3$s</a></p><p>%4$s</p>',
-			/* translators: %s: product name */
-			esc_html( sprintf( __( 'Good news: %s is available again.', 'wub-commerce-engine' ), $product->get_name() ) ),
-			esc_url( $product->get_permalink() ),
-			esc_html__( 'View the product', 'wub-commerce-engine' ),
-			esc_html__( 'You asked us to tell you once. This is the only email about it.', 'wub-commerce-engine' )
-		);
-
-		return (bool) $mailer->send( $to, $subject, $mailer->wrap_message( $subject, $body ) );
+		return EmailTemplates::send( EmailTemplates::BACK_IN_STOCK, $to, $product );
 	}
 
 	/**

@@ -10,3 +10,8 @@
 .wub-wl__price { font-size: 0.875em; opacity: 0.8; }
 .wub-wl__remove { justify-self: start; min-block-size: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--wp--preset--color--border, #e4e2dd); border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .wub-wl__empty[hidden] { display: none; }
+.wub-wl__empty { display: grid; justify-items: center; gap: 0.5rem; padding: 2.5rem 1rem; border: 1px dashed var(--wp--preset--color--border, #e4e2dd); border-radius: 8px; text-align: center; }
+.wub-wl__empty-title { margin: 0; font-size: 1.25rem; }
+.wub-wl__empty p { margin: 0; }
+.wub-empty__cta { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0 1.25rem; border-radius: 4px; background: var(--wp--preset--color--accent, #1a56db); color: #fff; font-weight: 600; text-decoration: none; }
+.wub-empty__cta:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }

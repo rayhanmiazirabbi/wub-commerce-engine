@@ -131,9 +131,11 @@ final class Wishlist extends AbstractModule {
 		$this->queue();
 
 		return sprintf(
-			'<div %1$s><p class="wub-wl__empty" hidden>%2$s</p><ul class="wub-wl__list"></ul></div>',
+			'<div %1$s><div class="wub-wl__empty" hidden><h2 class="wub-wl__empty-title">%2$s</h2><p>%3$s</p>%4$s</div><ul class="wub-wl__list"></ul></div>',
 			get_block_wrapper_attributes( array( 'class' => 'wub-wl' ) ),
-			esc_html__( 'Your wishlist is empty. Save products with the heart button to find them here.', 'wub-commerce-engine' )
+			esc_html__( 'Your wishlist is empty', 'wub-commerce-engine' ),
+			esc_html__( 'Save products with the heart button to find them here.', 'wub-commerce-engine' ),
+			\WubEngine\Core\EmptyState::shop_link()
 		);
 	}
 

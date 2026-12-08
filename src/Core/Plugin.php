@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace WubEngine\Core;
 
 use WubEngine\Admin\ModuleManager;
+use WubEngine\Emails\EmailPreview;
 use WubEngine\Modules\BackInStock\BackInStock;
 use WubEngine\Modules\CartExtras\CartExtras;
 use WubEngine\Modules\CheckoutEditor\CheckoutEditor;
@@ -118,6 +119,7 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			( new ModuleManager( $this->registry ) )->register();
+			( new EmailPreview() )->register();
 		}
 	}
 }
