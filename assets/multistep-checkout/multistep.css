@@ -60,3 +60,118 @@
 		opacity: 0;
 	}
 }
+
+.wub-ms-progress {
+	scroll-margin-block-start: 1rem;
+}
+
+/* Back is secondary (ghost); Continue keeps the primary button look. */
+.wub-ms-nav .wub-ms-back {
+	border: 1px solid currentcolor;
+	background: transparent;
+	color: inherit;
+	box-shadow: none;
+}
+
+.wub-ms-nav .wub-ms-back:hover,
+.wub-ms-nav .wub-ms-back:focus-visible {
+	background: color-mix(in srgb, currentcolor 8%, transparent);
+	color: inherit;
+}
+
+/* Tighter contact step: no oversized empty card. */
+.wub-ms-form > .wc-block-checkout__contact-fields {
+	margin-block-end: 0;
+	padding-block-end: 0;
+}
+
+.wub-ms-form > .wc-block-checkout__contact-fields .wc-block-components-checkout-step__container,
+.wub-ms-form > .wc-block-checkout__contact-fields .wc-block-components-checkout-step__content {
+	margin-block-end: 0;
+	padding-block-end: 0;
+}
+
+/* Single custom inline validation message. */
+.wub-ms-error {
+	margin-block-start: 0.25rem;
+	color: #b32d2e;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.wub-ms-form [data-wub-err] {
+	border-color: #b32d2e;
+}
+
+/* Review before payment. */
+.wub-ms-review {
+	margin-block: 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid rgb(0 0 0 / 0.12);
+	border-radius: 0.65rem;
+}
+
+.wub-ms-review__title {
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+}
+
+.wub-ms-review__row {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr) auto;
+	gap: 0.5rem 0.75rem;
+	align-items: baseline;
+	padding-block: 0.4rem;
+	border-block-start: 1px solid rgb(0 0 0 / 0.08);
+	font-size: 0.875rem;
+}
+
+.wub-ms-review__label {
+	font-weight: 600;
+}
+
+.wub-ms-review__edit {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+@media (max-width: 480px) {
+	.wub-ms-review__row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.wub-ms-review__label {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Shipping delivery estimate, only when the merchant sets one through the filter. */
+.wc-block-components-shipping-rates-control .wc-block-components-radio-control__option[data-wub-eta]::after {
+	content: attr(data-wub-eta);
+	display: block;
+	margin-inline-start: 2rem;
+	font-size: 0.8125em;
+	opacity: 0.75;
+}
+
+/* Place-order button shows the order total. */
+.wc-block-components-checkout-place-order-button[data-wub-total] {
+	gap: 0.4em;
+}
+
+.wc-block-components-checkout-place-order-button[data-wub-total]::after {
+	content: "\00b7  " attr(data-wub-total);
+	white-space: pre;
+}
+
+.wub-checkout-trust {
+	margin: 0.5rem 0 0;
+	font-size: 0.8125rem;
+	opacity: 0.75;
+	text-align: center;
+}

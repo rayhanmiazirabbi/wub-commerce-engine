@@ -15,6 +15,8 @@ declare( strict_types=1 );
 namespace WubEngine\Modules\CartExtras;
 
 use WubEngine\Core\AbstractModule;
+use WubEngine\Search\Adapters\Meilisearch;
+use WubEngine\Search\ExternalSearch;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,6 +26,17 @@ defined( 'ABSPATH' ) || exit;
 final class CartExtras extends AbstractModule {
 
 	private const HANDLE = 'wub-engine-cart-extras';
+
+	private const SUMMARY_HANDLE = 'wub-engine-cart-summary';
+
+	private const DRAWER_MODULE = 'wub-engine/cart-drawer';
+
+	/**
+	 * Coupon code exactly as the shopper typed it, for the current Store API request.
+	 *
+	 * @var string
+	 */
+	private string $typed_coupon = '';
 
 	/**
 	 * Whether the assets are already queued for this request.
@@ -80,6 +93,12 @@ final class CartExtras extends AbstractModule {
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_blocks' ) );
 		add_filter( 'render_block_woocommerce/mini-cart', array( $this, 'queue_for_mini_cart' ) );
+		add_filter( 'render_block_woocommerce/filled-mini-cart-contents-block', array( $this, 'drawer_progress' ) );
+		add_filter( 'render_block_woocommerce/mini-cart-footer-block', array( $this, 'drawer_continue_link' ) );
+		add_filter( 'rest_request_before_callbacks', array( $this, 'remember_coupon_code' ), 10, 3 );
+		add_filter( 'woocommerce_coupon_error', array( $this, 'keep_coupon_case' ), 10, 3 );
+		add_filter( 'script_module_data_' . self::DRAWER_MODULE, array( $this, 'drawer_data' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'register_drawer_module' ) );
 		$this->hook_assets();
 	}
 
@@ -96,6 +115,7 @@ final class CartExtras extends AbstractModule {
 	 */
 	protected function enqueue_assets(): void {
 		$this->queue();
+		$this->queue_summary();
 	}
 
 	/**
@@ -105,7 +125,110 @@ final class CartExtras extends AbstractModule {
 	 */
 	public function queue_for_mini_cart( string $content ): string {
 		$this->queue();
+		// The cart and checkout pages swap the drawer for a placeholder, so they have nothing for the module to do.
+		if ( ! ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) ) {
+			wp_enqueue_script_module( self::DRAWER_MODULE );
+		}
 		return $content;
+	}
+
+	/**
+	 * Register the drawer script module (enqueued when the mini-cart renders).
+	 */
+	public function register_drawer_module(): void {
+		wp_register_script_module(
+			self::DRAWER_MODULE,
+			WUB_ENGINE_URL . 'assets/cart-extras/drawer.js',
+			array( '@wordpress/interactivity' ),
+			self::asset_version( 'drawer.js' )
+		);
+	}
+
+	/**
+	 * Settings for the drawer module.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function drawer_data(): array {
+		return array(
+			'inclTax' => function_exists( 'WC' ) && did_action( 'woocommerce_cart_loaded_from_session' ) ? WC()->cart->display_prices_including_tax() : false,
+			'i18n'    => array(
+				'free' => __( 'You have free shipping.', 'wub-commerce-engine' ),
+				/* translators: %s: formatted amount */
+				'more' => __( 'Add %s more to get free shipping.', 'wub-commerce-engine' ),
+			),
+		);
+	}
+
+	/**
+	 * Put the free shipping progress bar at the top of the drawer, above the items.
+	 * Nothing is added unless a real minimum-spend free shipping rule applies.
+	 *
+	 * @param string $content Filled mini-cart contents block.
+	 */
+	public function drawer_progress( string $content ): string {
+		$bar = $this->progress_html( 'class="wub-fs wub-fs--drawer"' );
+		if ( '' === $bar ) {
+			return $content;
+		}
+		$marker = '<div data-block-name="woocommerce/mini-cart-items-block"';
+		$at     = strpos( $content, $marker );
+		return false === $at ? $content : substr_replace( $content, $bar, $at, 0 );
+	}
+
+	/**
+	 * "Continue shopping" under the drawer buttons. It closes the drawer, then follows the link.
+	 *
+	 * @param string $content Mini-cart footer block.
+	 */
+	public function drawer_continue_link( string $content ): string {
+		$end = strrpos( $content, '</div>' );
+		if ( false === $end || ! function_exists( 'wc_get_page_permalink' ) ) {
+			return $content;
+		}
+		$link = sprintf(
+			'<a class="wub-continue" href="%1$s" data-wp-on--click="woocommerce/mini-cart::actions.closeDrawer">%2$s</a>',
+			esc_url( wc_get_page_permalink( 'shop' ) ),
+			esc_html__( 'Continue shopping', 'wub-commerce-engine' )
+		);
+		return substr_replace( $content, $link, $end, 0 );
+	}
+
+	/**
+	 * Remember the coupon code as typed. WooCommerce lowercases codes before it reports errors.
+	 *
+	 * @param mixed            $response Response so far.
+	 * @param array<mixed>     $handler  Route handler.
+	 * @param \WP_REST_Request $request  Request.
+	 * @return mixed
+	 */
+	public function remember_coupon_code( $response, $handler, $request ) {
+		unset( $handler );
+		if ( $request instanceof \WP_REST_Request && str_ends_with( $request->get_route(), '/cart/apply-coupon' ) ) {
+			$this->typed_coupon = trim( wp_strip_all_tags( (string) $request->get_param( 'code' ) ) );
+		}
+		return $response;
+	}
+
+	/**
+	 * Show the coupon code with the shopper's own capitalisation in error messages.
+	 *
+	 * @param mixed $error      Error message.
+	 * @param mixed $error_code Error code.
+	 * @param mixed $coupon     Coupon object.
+	 * @return mixed
+	 */
+	public function keep_coupon_case( $error, $error_code, $coupon ) {
+		unset( $error_code );
+		if ( '' === $this->typed_coupon || ! is_string( $error ) || ! $coupon instanceof \WC_Coupon ) {
+			return $error;
+		}
+		$code = $coupon->get_code();
+		// Only restore the case when it is the same code the shopper typed, just capitalised differently.
+		if ( '' === $code || 0 !== strcasecmp( $code, $this->typed_coupon ) ) {
+			return $error;
+		}
+		return str_replace( $code, $this->typed_coupon, $error );
 	}
 
 	/**
@@ -115,6 +238,15 @@ final class CartExtras extends AbstractModule {
 	 */
 	public function render_progress( array $attributes ): string {
 		unset( $attributes );
+		return $this->progress_html( get_block_wrapper_attributes( array( 'class' => 'wub-fs' ) ) );
+	}
+
+	/**
+	 * Progress markup for a wrapper's attributes. Empty unless a minimum-spend free shipping rule applies.
+	 *
+	 * @param string $wrapper_attributes Attribute string for the wrapper element.
+	 */
+	private function progress_html( string $wrapper_attributes ): string {
 		$rule = $this->free_shipping_rule();
 		if ( null === $rule ) {
 			return '';
@@ -127,7 +259,7 @@ final class CartExtras extends AbstractModule {
 
 		return sprintf(
 			'<div %1$s data-threshold="%2$s" data-ignore-discounts="%3$s"><p class="wub-fs__text" aria-live="polite">%4$s</p><progress class="wub-fs__bar" max="%2$s" value="%5$s" aria-label="%6$s"></progress></div>',
-			get_block_wrapper_attributes( array( 'class' => 'wub-fs' ) ),
+			$wrapper_attributes,
 			esc_attr( (string) $rule['threshold'] ),
 			$rule['ignore_discounts'] ? '1' : '0',
 			wp_kses_post( $this->message( $remaining ) ),
@@ -142,7 +274,7 @@ final class CartExtras extends AbstractModule {
 	 * @param array<string,mixed> $attributes Block attributes.
 	 */
 	public function render_recommendations( array $attributes ): string {
-		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		if ( ! function_exists( 'WC' ) || ! did_action( 'woocommerce_cart_loaded_from_session' ) ) {
 			return '';
 		}
 
@@ -150,9 +282,18 @@ final class CartExtras extends AbstractModule {
 		$title = isset( $attributes['title'] ) && '' !== $attributes['title'] ? (string) $attributes['title'] : __( 'You may also like', 'wub-commerce-engine' );
 
 		$items = '';
-		foreach ( array_slice( WC()->cart->get_cross_sells(), 0, $limit ) as $id ) {
+		$ids   = WC()->cart->get_cross_sells();
+		if ( count( $ids ) < $limit && $this->settings->is_enabled( 'instant-search' ) ) {
+			$adapter = ExternalSearch::adapter();
+			$in_cart = array_column( WC()->cart->get_cart(), 'product_id' );
+			if ( $adapter instanceof Meilisearch && $in_cart ) {
+				$matches = $adapter->similar( (int) end( $in_cart ), $limit + 4 ) ?? array();
+				$ids     = array_unique( array_merge( $ids, array_diff( $matches, $in_cart ) ) );
+			}
+		}
+		foreach ( array_slice( $ids, 0, $limit ) as $id ) {
 			$product = wc_get_product( $id );
-			if ( ! $product instanceof \WC_Product || ! $product->is_visible() ) {
+			if ( ! $product instanceof \WC_Product || 'publish' !== $product->get_status() || ! $product->is_visible() || ! $product->is_in_stock() ) {
 				continue;
 			}
 			$items .= sprintf(
@@ -183,7 +324,7 @@ final class CartExtras extends AbstractModule {
 	 * @return array{threshold:float,ignore_discounts:bool}|null Null when free shipping needs no spend or does not apply.
 	 */
 	private function free_shipping_rule(): ?array {
-		if ( ! function_exists( 'WC' ) || ! WC()->cart || ! class_exists( '\WC_Shipping_Zones' ) ) {
+		if ( ! function_exists( 'WC' ) || ! did_action( 'woocommerce_cart_loaded_from_session' ) || ! class_exists( '\WC_Shipping_Zones' ) ) {
 			return null;
 		}
 		$packages = WC()->cart->get_shipping_packages();
@@ -243,6 +384,64 @@ final class CartExtras extends AbstractModule {
 	}
 
 	/**
+	 * Cache-busting version for a cart extras asset: the file's modification time.
+	 *
+	 * @param string $file File name inside assets/cart-extras.
+	 */
+	private static function asset_version( string $file ): string {
+		$time = @filemtime( WUB_ENGINE_DIR . 'assets/cart-extras/' . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Missing file falls back to the plugin version.
+		return false === $time ? WUB_ENGINE_VERSION : WUB_ENGINE_VERSION . '.' . $time;
+	}
+
+	/**
+	 * Cart page only: subtotal and savings rows, label tweaks and header count. Needs the cart blocks' scripts.
+	 */
+	private function queue_summary(): void {
+		if ( ! wp_script_is( self::SUMMARY_HANDLE, 'registered' ) ) {
+			wp_register_script(
+				self::SUMMARY_HANDLE,
+				WUB_ENGINE_URL . 'assets/cart-extras/cart-summary.js',
+				array( 'wp-plugins', 'wp-element', 'wp-data', 'wp-hooks', 'wp-i18n', 'wc-blocks-checkout', 'wc-blocks-data-store' ),
+				self::asset_version( 'cart-summary.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+		// The coupon label filter must exist before the Cart block renders.
+		$frontend = wp_scripts()->query( 'wc-cart-block-frontend', 'registered' );
+		if ( $frontend && ! in_array( self::SUMMARY_HANDLE, $frontend->deps, true ) ) {
+			$frontend->deps[] = self::SUMMARY_HANDLE;
+		}
+
+		wp_enqueue_script( self::SUMMARY_HANDLE );
+
+		// The Cart block shows two placeholder rows while it loads. A one-line cart would collapse to one row, so show one.
+		if ( function_exists( 'WC' ) && did_action( 'woocommerce_cart_loaded_from_session' ) && 1 === count( WC()->cart->get_cart() ) ) {
+			wp_add_inline_style( self::HANDLE, '.wc-block-cart-items__row:not([data-cart-item-key]) ~ .wc-block-cart-items__row:not([data-cart-item-key]){display:none}' );
+		}
+		wp_add_inline_script(
+			self::SUMMARY_HANDLE,
+			'window.wubCartSummary = ' . wp_json_encode(
+				array(
+					'inclTax' => function_exists( 'WC' ) && did_action( 'woocommerce_cart_loaded_from_session' ) ? WC()->cart->display_prices_including_tax() : false,
+					'i18n'    => array(
+						'couponLabel' => __( 'Have a coupon?', 'wub-commerce-engine' ),
+						'subtotal'    => __( 'Subtotal', 'wub-commerce-engine' ),
+						'saved'       => __( 'You save', 'wub-commerce-engine' ),
+						'shipping'    => __( 'Shipping', 'wub-commerce-engine' ),
+						'cart'        => __( 'Cart', 'wub-commerce-engine' ),
+						/* translators: %d: number of items in the cart. */
+						'cartCount'   => __( 'Cart, %d items', 'wub-commerce-engine' ),
+					),
+				)
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
 	 * Queue the script and stylesheet once per request.
 	 */
 	private function queue(): void {
@@ -251,12 +450,12 @@ final class CartExtras extends AbstractModule {
 		}
 		$this->queued = true;
 
-		wp_enqueue_style( self::HANDLE, WUB_ENGINE_URL . 'assets/cart-extras/cart-extras.css', array(), WUB_ENGINE_VERSION );
+		wp_enqueue_style( self::HANDLE, WUB_ENGINE_URL . 'assets/cart-extras/cart-extras.css', array(), self::asset_version( 'cart-extras.css' ) );
 		wp_enqueue_script(
 			self::HANDLE,
 			WUB_ENGINE_URL . 'assets/cart-extras/cart-extras.js',
 			array( 'wp-data' ),
-			WUB_ENGINE_VERSION,
+			self::asset_version( 'cart-extras.js' ),
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,
@@ -266,7 +465,7 @@ final class CartExtras extends AbstractModule {
 			self::HANDLE,
 			'window.wubCartExtras = ' . wp_json_encode(
 				array(
-					'inclTax' => function_exists( 'WC' ) && WC()->cart ? WC()->cart->display_prices_including_tax() : false,
+					'inclTax' => function_exists( 'WC' ) && did_action( 'woocommerce_cart_loaded_from_session' ) ? WC()->cart->display_prices_including_tax() : false,
 					'i18n'    => array(
 						'removed'  => __( 'Removed from cart:', 'wub-commerce-engine' ),
 						'undo'     => __( 'Undo', 'wub-commerce-engine' ),

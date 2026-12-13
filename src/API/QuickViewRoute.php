@@ -78,6 +78,15 @@ final class QuickViewRoute {
 		$row      = array_merge(
 			$row,
 			array(
+				'price_html'    => wp_kses(
+					$product->get_price_html(),
+					array(
+						'span' => array( 'class' => true ),
+						'bdi'  => array(),
+						'del'  => array( 'aria-hidden' => true ),
+						'ins'  => array(),
+					)
+				),
 				'image'         => $image_id ? (string) wp_get_attachment_image_url( (int) $image_id, 'woocommerce_single' ) : '',
 				'excerpt'       => wp_strip_all_tags( $product->get_short_description() ),
 				'rating'        => (float) $product->get_average_rating(),

@@ -17,6 +17,7 @@ use WubEngine\API\SearchRoute;
 use WubEngine\API\WishlistRoute;
 use WubEngine\Account\AccountTab;
 use WubEngine\Core\AbstractModule;
+use WubEngine\Core\UtilityPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -96,11 +97,12 @@ final class Wishlist extends AbstractModule {
 	public function register(): void {
 		( new WishlistRoute( new WishlistStore(), new RateLimiter( 'wishlist', 30, 10 ) ) )->register();
 		add_action( 'init', array( $this, 'register_blocks' ) );
+		add_action( 'init', array( $this, 'ensure_page' ), 20 );
 		add_action( 'woocommerce_after_add_to_cart_button', array( $this, 'echo_button' ) );
 		( new AccountTab(
 			'wishlist',
 			fn() => __( 'Wishlist', 'wub-commerce-engine' ),
-			fn() => print $this->render_list_block( array() )
+			fn() => print wp_kses_post( $this->render_list_block( array() ) )
 		) )->register();
 	}
 
@@ -113,8 +115,39 @@ final class Wishlist extends AbstractModule {
 			array( 'render_callback' => array( $this, 'render_button_block' ) )
 		);
 		register_block_type(
+			WUB_ENGINE_DIR . 'blocks/wishlist-link',
+			array( 'render_callback' => array( $this, 'render_link_block' ) )
+		);
+		register_block_type(
 			WUB_ENGINE_DIR . 'blocks/wishlist',
 			array( 'render_callback' => array( $this, 'render_list_block' ) )
+		);
+	}
+
+	/**
+	 * Make sure a Wishlist page exists for the header link to point at.
+	 */
+	public function ensure_page(): void {
+		if ( ! get_option( 'wub_engine_page_wishlist' ) ) {
+			UtilityPage::ensure( 'wishlist', __( 'Wishlist', 'wub-commerce-engine' ), '<!-- wp:wub-engine/wishlist /-->' );
+		}
+	}
+
+	/**
+	 * Header icon with a live count of saved products.
+	 */
+	public function render_link_block(): string {
+		$this->queue();
+		$url = UtilityPage::url( 'wishlist' );
+		if ( '' === $url ) {
+			return '';
+		}
+
+		return sprintf(
+			'<a %1$s href="%2$s" title="%3$s"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.8 3.600 4.500 7 4.500c2 0 3.500 1.100 5 3 1.500-1.900 3-3 5-3 3.400 0 5.300 3.300 4.200 6.600-1.700 4.800-9.200 9.400-9.200 9.400z"/></svg><span class="screen-reader-text">%3$s</span><span class="wub-hdr-count" data-wub-count="wishlist" hidden></span></a>',
+			get_block_wrapper_attributes( array( 'class' => 'wub-hdr-link wub-hdr-link--wishlist' ) ),
+			esc_url( $url ),
+			esc_attr__( 'Wishlist', 'wub-commerce-engine' )
 		);
 	}
 

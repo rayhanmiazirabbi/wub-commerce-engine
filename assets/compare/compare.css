@@ -15,3 +15,32 @@
 .wub-cmp__empty p { margin: 0; }
 .wub-empty__cta { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0 1.25rem; border-radius: 4px; background: var(--wp--preset--color--accent, #1a56db); color: #fff; font-weight: 600; text-decoration: none; }
 .wub-empty__cta:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+/* Header icon links (wishlist, compare). */
+.wub-hdr-link {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	color: inherit;
+}
+
+.wub-hdr-count {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-end: 2px;
+	min-inline-size: 1.15rem;
+	padding: 0 0.3rem;
+	border-radius: 999px;
+	background: var(--wp--preset--color--primary, #1f6f4a);
+	color: #fff;
+	font-size: 0.7rem;
+	font-weight: 700;
+	line-height: 1.15rem;
+	text-align: center;
+}
+
+.wub-hdr-count[hidden] {
+	display: none;
+}

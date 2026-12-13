@@ -81,7 +81,12 @@
 			body.append( img );
 		}
 		const info = el( 'div', 'wub-qv__info' );
-		info.append( el( 'h2', 'wub-qv__title', p.title ), el( 'p', 'wub-qv__price', p.price ) );
+		const price = el( 'p', 'wub-qv__price', p.price_html ? '' : p.price );
+		if ( p.price_html ) {
+			// Server-sanitised with wp_kses; keeps WooCommerce's screen-reader-only spans intact.
+			price.innerHTML = p.price_html;
+		}
+		info.append( el( 'h2', 'wub-qv__title', p.title ), price );
 		if ( p.rating_count > 0 ) {
 			info.append( el( 'p', 'wub-qv__rating', t.rating.replace( '%1$s', p.rating ).replace( '%2$s', p.rating_count ) ) );
 		}
@@ -160,6 +165,20 @@
 				} );
 		}
 	} );
+
+	// Card add-to-cart buttons: mark the ones whose label shows the item is already in the cart
+	// (WooCommerce rewrites the label to "N in cart"), so the icon-only button can show a check.
+	const syncCartState = ( button ) => {
+		const base = ( button.getAttribute( 'title' ) || '' ).trim();
+		const now = ( button.textContent || '' ).trim();
+		button.classList.toggle( 'wub-in-cart', '' !== base && '' !== now && now !== base );
+	};
+	if ( 'MutationObserver' in window ) {
+		document.querySelectorAll( '.wc-block-product .add_to_cart_button[title]' ).forEach( ( button ) => {
+			syncCartState( button );
+			new window.MutationObserver( () => syncCartState( button ) ).observe( button, { childList: true, characterData: true, subtree: true } );
+		} );
+	}
 
 	// Sticky add to cart: appears once the real button is out of view, and forwards to it.
 	const bar = document.querySelector( '.wub-sticky' );

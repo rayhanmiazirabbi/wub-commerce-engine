@@ -15,6 +15,7 @@ use WubEngine\API\CompareRoute;
 use WubEngine\API\RateLimiter;
 use WubEngine\API\SearchRoute;
 use WubEngine\Core\AbstractModule;
+use WubEngine\Core\UtilityPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -80,6 +81,7 @@ final class Compare extends AbstractModule {
 	public function register(): void {
 		( new CompareRoute( new CompareData(), new RateLimiter( 'compare', 20, 10 ) ) )->register();
 		add_action( 'init', array( $this, 'register_blocks' ) );
+		add_action( 'init', array( $this, 'ensure_page' ), 20 );
 		add_action( 'woocommerce_after_add_to_cart_button', array( $this, 'echo_button' ), 11 );
 	}
 
@@ -92,6 +94,10 @@ final class Compare extends AbstractModule {
 			array( 'render_callback' => array( $this, 'render_button_block' ) )
 		);
 		register_block_type(
+			WUB_ENGINE_DIR . 'blocks/compare-link',
+			array( 'render_callback' => array( $this, 'render_link_block' ) )
+		);
+		register_block_type(
 			WUB_ENGINE_DIR . 'blocks/compare',
 			array( 'render_callback' => array( $this, 'render_table_block' ) )
 		);
@@ -100,6 +106,33 @@ final class Compare extends AbstractModule {
 	/**
 	 * Output the button inside the classic add-to-cart form.
 	 */
+	/**
+	 * Make sure a Compare page exists for the header link to point at.
+	 */
+	public function ensure_page(): void {
+		if ( ! get_option( 'wub_engine_page_compare' ) ) {
+			UtilityPage::ensure( 'compare', __( 'Compare', 'wub-commerce-engine' ), '<!-- wp:wub-engine/compare /-->' );
+		}
+	}
+
+	/**
+	 * Header icon with a live count of products being compared.
+	 */
+	public function render_link_block(): string {
+		$this->queue();
+		$url = UtilityPage::url( 'compare' );
+		if ( '' === $url ) {
+			return '';
+		}
+
+		return sprintf(
+			'<a %1$s href="%2$s" title="%3$s"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span class="screen-reader-text">%3$s</span><span class="wub-hdr-count" data-wub-count="compare" hidden></span></a>',
+			get_block_wrapper_attributes( array( 'class' => 'wub-hdr-link wub-hdr-link--compare' ) ),
+			esc_url( $url ),
+			esc_attr__( 'Compare products', 'wub-commerce-engine' )
+		);
+	}
+
 	public function echo_button(): void {
 		global $product;
 		if ( $product instanceof \WC_Product ) {

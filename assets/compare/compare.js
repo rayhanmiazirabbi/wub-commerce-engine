@@ -187,5 +187,14 @@
 		}
 	} );
 
+	// Header count badge.
+	document.addEventListener( 'wub:compare', ( event ) => {
+		const count = ( event.detail || [] ).length;
+		document.querySelectorAll( '[data-wub-count="compare"]' ).forEach( ( badge ) => {
+			badge.textContent = String( count );
+			badge.hidden = count === 0;
+		} );
+	} );
+
 	changed();
 } )();

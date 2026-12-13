@@ -11,10 +11,11 @@
 
 	const fmt = ( minor, totals ) => {
 		const unit = Number( totals.currency_minor_unit ) || 0;
-		const [ whole, frac = '' ] = ( Math.abs( minor ) / 10 ** unit ).toFixed( unit ).split( '.' );
+		const [ whole, rawFrac = '' ] = ( Math.abs( minor ) / 10 ** unit ).toFixed( unit ).split( '.' );
+		const frac = /^0*$/.test( rawFrac ) ? '' : rawFrac;
 		const grouped = whole.replace( /\B(?=(\d{3})+(?!\d))/g, totals.currency_thousand_separator || '' );
 		const number = frac ? `${ grouped }${ totals.currency_decimal_separator || '.' }${ frac }` : grouped;
-		return `${ totals.currency_prefix || '' }${ number }${ totals.currency_suffix || '' }`;
+		return `${ totals.currency_prefix || '' }${ number }${ ( totals.currency_suffix || '' ) }`.trim();
 	};
 
 	// Same maths as WooCommerce's free shipping method: displayed subtotal, less discounts unless ignored.

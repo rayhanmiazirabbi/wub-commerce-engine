@@ -160,6 +160,15 @@
 		}
 	} );
 
+	// Header count badge.
+	document.addEventListener( 'wub:wishlist', ( event ) => {
+		const count = ( event.detail || [] ).length;
+		document.querySelectorAll( '[data-wub-count="wishlist"]' ).forEach( ( badge ) => {
+			badge.textContent = String( count );
+			badge.hidden = count === 0;
+		} );
+	} );
+
 	load().catch( () => {
 		ids = cfg.loggedIn ? [] : readLocal();
 		changed();

@@ -15,3 +15,68 @@
 .wub-wl__empty p { margin: 0; }
 .wub-empty__cta { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0 1.25rem; border-radius: 4px; background: var(--wp--preset--color--accent, #1a56db); color: #fff; font-weight: 600; text-decoration: none; }
 .wub-empty__cta:focus-visible { outline: 2px solid var(--wp--preset--color--accent, #1a56db); outline-offset: 2px; }
+
+/* Header icon links (wishlist, compare). */
+.wub-hdr-link {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	color: inherit;
+}
+
+.wub-hdr-count {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-end: 2px;
+	min-inline-size: 1.15rem;
+	padding: 0 0.3rem;
+	border-radius: 999px;
+	background: var(--wp--preset--color--primary, #1f6f4a);
+	color: #fff;
+	font-size: 0.7rem;
+	font-weight: 700;
+	line-height: 1.15rem;
+	text-align: center;
+}
+
+.wub-hdr-count[hidden] {
+	display: none;
+}
+
+/* Compact heart on product cards: icon only, 44px target, label kept for screen readers. */
+.wub-card-heart .wub-wl-btn {
+	justify-content: center;
+	min-inline-size: 2.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+}
+
+.wub-card-heart .wub-wl-btn::before {
+	display: inline-grid;
+	place-items: center;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	border-radius: 50%;
+	background: rgb(255 255 255 / 0.92);
+	color: var(--wp--preset--color--contrast, #222);
+	box-shadow: 0 2px 8px rgb(47 53 36 / 0.16);
+	font-size: 1.2rem;
+	transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.wub-card-heart .wub-wl-btn:hover::before {
+	transform: scale(1.08);
+}
+
+.wub-card-heart .wub-wl-btn__label {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

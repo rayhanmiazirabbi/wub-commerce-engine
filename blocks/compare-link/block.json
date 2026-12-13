@@ -1,0 +1,10 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wub-engine/compare-link",
+	"title": "Compare link",
+	"category": "woocommerce",
+	"description": "Header icon linking to the compare page, with a live count.",
+	"textdomain": "wub-commerce-engine",
+	"supports": { "html": false }
+}

@@ -49,7 +49,7 @@ final class MultistepCheckout extends AbstractModule {
 	 * Gzipped JS weight in KB. Re-measure when multistep.js changes.
 	 */
 	public function js_weight_kb(): float {
-		return 1.2;
+		return 2.0;
 	}
 
 	/**
@@ -57,6 +57,7 @@ final class MultistepCheckout extends AbstractModule {
 	 */
 	public function register(): void {
 		$this->hook_assets();
+		( new CheckoutTweaks() )->register();
 	}
 
 	/**
@@ -88,6 +89,7 @@ final class MultistepCheckout extends AbstractModule {
 			self::HANDLE,
 			'window.wubMultistep = ' . wp_json_encode(
 				array(
+					'eta'   => (string) apply_filters( 'wub_engine_checkout_shipping_eta', '' ),
 					'steps' => array(
 						__( 'Contact', 'wub-commerce-engine' ),
 						__( 'Delivery', 'wub-commerce-engine' ),
@@ -97,6 +99,12 @@ final class MultistepCheckout extends AbstractModule {
 						'next'     => __( 'Continue', 'wub-commerce-engine' ),
 						'back'     => __( 'Back', 'wub-commerce-engine' ),
 						'progress' => __( 'Checkout progress', 'wub-commerce-engine' ),
+						'required' => __( 'This field is required.', 'wub-commerce-engine' ),
+						'edit'     => __( 'Edit', 'wub-commerce-engine' ),
+						'review'   => __( 'Review your order details', 'wub-commerce-engine' ),
+						'contact'  => __( 'Contact', 'wub-commerce-engine' ),
+						'ship_to'  => __( 'Deliver to', 'wub-commerce-engine' ),
+						'method'   => __( 'Shipping method', 'wub-commerce-engine' ),
 						/* translators: 1: current step number, 2: step count, 3: step name. */
 						'status'   => __( 'Step %1$s of %2$s: %3$s', 'wub-commerce-engine' ),
 					),
