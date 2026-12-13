@@ -2,6 +2,8 @@
 <ruleset name="WUB Commerce Engine">
 	<file>.</file>
 	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/phpstan-wpcli-stub.php</exclude-pattern>
+	<exclude-pattern>/tests/smoke/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/build/*</exclude-pattern>
 	<arg name="extensions" value="php"/>

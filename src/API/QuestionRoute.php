@@ -102,6 +102,9 @@ final class QuestionRoute {
 		if ( '' === $name || ! is_email( $email ) || '' === $question ) {
 			return new \WP_Error( 'wub_engine_bad_question', __( 'Enter your name, a valid email address and your question.', 'wub-commerce-engine' ), array( 'status' => 400 ) );
 		}
+		if ( mb_strlen( $name ) > 100 ) {
+			return new \WP_Error( 'wub_engine_name_long', __( 'Please keep your name under 100 characters.', 'wub-commerce-engine' ), array( 'status' => 400 ) );
+		}
 		if ( mb_strlen( $question ) > 1000 ) {
 			return new \WP_Error( 'wub_engine_question_long', __( 'Please keep your question under 1000 characters.', 'wub-commerce-engine' ), array( 'status' => 400 ) );
 		}

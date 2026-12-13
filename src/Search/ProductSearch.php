@@ -2,8 +2,9 @@
 /**
  * Default search backend: WooCommerce's own product search (title, content, excerpt and SKU).
  *
- * External engines (Meilisearch, Typesense, OpenSearch) will replace this through the
- * `wub_engine_search_results` filter without changing the REST contract.
+ * When an external engine is configured (see ExternalSearch) it supplies the ids, and WooCommerce
+ * still builds the rows so visibility and prices are always live. If the engine fails the request
+ * falls back to WooCommerce's lookup. The `wub_engine_search_results` filter still runs last.
  *
  * @package WubEngine
  */
@@ -11,6 +12,8 @@
 declare( strict_types=1 );
 
 namespace WubEngine\Search;
+
+use WubEngine\Search\Adapters\SearchAdapter;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,6 +26,13 @@ final class ProductSearch {
 	public const MAX_LENGTH = 80;
 	public const LIMIT      = 6;
 	private const CACHE_TTL = 60;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SearchAdapter|null $adapter External engine, or null for WooCommerce's own lookup.
+	 */
+	public function __construct( private ?SearchAdapter $adapter = null ) {}
 
 	/**
 	 * Find products matching a term.
@@ -38,20 +48,23 @@ final class ProductSearch {
 
 		// Product writes bump this version, which retires every cached result at once.
 		$version = \WC_Cache_Helper::get_transient_version( 'product' );
-		$key     = 'wub_engine_s_' . md5( $version . '|' . mb_strtolower( $term ) );
+		$key     = 'wub_engine_s_' . md5( $version . '|' . ( $this->adapter?->name() ?? 'wc' ) . '|' . mb_strtolower( $term ) );
 
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
 
-		/**
-		 * Product data store.
-		 *
-		 * @var \WC_Product_Data_Store_CPT $store
-		 */
-		$store = \WC_Data_Store::load( 'product' );
-		$ids   = $store->search_products( wc_clean( $term ), '', false, false, self::LIMIT );
+		$ids = $this->adapter?->search_ids( TextNormalizer::normalize( $term ), self::LIMIT );
+		if ( null === $ids ) {
+			/**
+			 * Product data store.
+			 *
+			 * @var \WC_Product_Data_Store_CPT $store
+			 */
+			$store = \WC_Data_Store::load( 'product' );
+			$ids   = $store->search_products( wc_clean( $term ), '', false, false, self::LIMIT );
+		}
 
 		$rows = array();
 		foreach ( $ids as $id ) {

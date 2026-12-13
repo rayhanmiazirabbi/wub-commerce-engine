@@ -7,4 +7,5 @@ parameters:
 	bootstrapFiles:
 		- phpstan-bootstrap.php
 	scanFiles:
+		- phpstan-wpcli-stub.php
 		- ../../themes/wub-shop/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php

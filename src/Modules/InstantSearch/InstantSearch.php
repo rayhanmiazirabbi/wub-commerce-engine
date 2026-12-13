@@ -12,6 +12,8 @@ namespace WubEngine\Modules\InstantSearch;
 use WubEngine\API\RateLimiter;
 use WubEngine\API\SearchRoute;
 use WubEngine\Core\AbstractModule;
+use WubEngine\Search\Cli;
+use WubEngine\Search\ExternalSearch;
 use WubEngine\Search\ProductSearch;
 
 defined( 'ABSPATH' ) || exit;
@@ -67,7 +69,12 @@ final class InstantSearch extends AbstractModule {
 	 * Hook the REST route and assets.
 	 */
 	public function register(): void {
-		( new SearchRoute( new ProductSearch(), new RateLimiter( 'search', 20, 10 ) ) )->register();
+		$adapter = ExternalSearch::adapter();
+		if ( null !== $adapter ) {
+			ExternalSearch::hook_sync( $adapter );
+		}
+		Cli::register();
+		( new SearchRoute( new ProductSearch( $adapter ), new RateLimiter( 'search', 20, 10 ) ) )->register();
 		$this->hook_assets();
 	}
 
