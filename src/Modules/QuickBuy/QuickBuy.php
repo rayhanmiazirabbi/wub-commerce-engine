@@ -60,7 +60,7 @@ final class QuickBuy extends AbstractModule {
 	 * Gzipped JS weight in KB. Re-measure when quick-buy.js changes.
 	 */
 	public function js_weight_kb(): float {
-		return 2.0;
+		return 3.9;
 	}
 
 	/**
@@ -193,14 +193,21 @@ final class QuickBuy extends AbstractModule {
 	private function card_buttons( \WC_Product $product ): string {
 		$this->queue();
 
-		$html = sprintf(
-			'<button type="button" class="wub-qv-btn" data-product-id="%1$d" aria-haspopup="dialog">%2$s<span class="screen-reader-text"> %3$s</span></button>',
+		if ( 'publish' !== $product->get_status() || ! $product->is_visible() || post_password_required( $product->get_id() ) ) {
+			return '';
+		}
+
+		$preview            = QuickViewRoute::preview( $product );
+		$preview['excerpt'] = wp_trim_words( $preview['excerpt'], 60 );
+		$html               = sprintf(
+			'<button type="button" class="wub-qv-btn" data-product-id="%1$d" data-preview="%4$s" aria-haspopup="dialog">%2$s<span class="screen-reader-text"> %3$s</span></button>',
 			(int) $product->get_id(),
 			esc_html__( 'Quick view', 'wub-commerce-engine' ),
-			esc_html( wp_strip_all_tags( $product->get_name() ) )
+			esc_html( $preview['title'] ),
+			esc_attr( (string) wp_json_encode( $preview, JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) )
 		);
 
-		if ( QuickViewRoute::can_quick_add( $product ) ) {
+		if ( $preview['can_quick_add'] ) {
 			$html .= sprintf(
 				'<button type="button" class="wub-qa-btn" data-product-id="%1$d">%2$s<span class="screen-reader-text"> %3$s</span></button>',
 				(int) $product->get_id(),
@@ -221,12 +228,12 @@ final class QuickBuy extends AbstractModule {
 		}
 		$this->queued = true;
 
-		wp_enqueue_style( self::HANDLE, WUB_ENGINE_URL . 'assets/quick-buy/quick-buy.css', array(), WUB_ENGINE_VERSION );
+		wp_enqueue_style( self::HANDLE, WUB_ENGINE_URL . 'assets/quick-buy/quick-buy.css', array(), WUB_ENGINE_VERSION . '.3' );
 		wp_enqueue_script(
 			self::HANDLE,
 			WUB_ENGINE_URL . 'assets/quick-buy/quick-buy.js',
 			array(),
-			WUB_ENGINE_VERSION,
+			WUB_ENGINE_VERSION . '.3',
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,
@@ -237,14 +244,21 @@ final class QuickBuy extends AbstractModule {
 			'window.wubQuickBuy = ' . wp_json_encode(
 				array(
 					'endpoint' => esc_url_raw( rest_url( SearchRoute::NAMESPACE_ . '/quick-view' ) ),
+					'matchUrl' => esc_url_raw( \WC_AJAX::get_endpoint( 'get_variation' ) ),
 					'addUrl'   => class_exists( '\WC_AJAX' ) ? esc_url_raw( \WC_AJAX::get_endpoint( 'add_to_cart' ) ) : '',
 					'i18n'     => array(
+						'sku'      => __( 'SKU', 'wub-commerce-engine' ),
+						'quantity' => __( 'Quantity', 'wub-commerce-engine' ),
+						'less'     => __( 'Decrease quantity', 'wub-commerce-engine' ),
+						'more'     => __( 'Increase quantity', 'wub-commerce-engine' ),
 						'close'    => __( 'Close', 'wub-commerce-engine' ),
 						'add'      => __( 'Add to cart', 'wub-commerce-engine' ),
-						'adding'   => __( 'Adding…', 'wub-commerce-engine' ),
-						'loading'  => __( 'Loading…', 'wub-commerce-engine' ),
+						'adding'   => __( 'AddingÃ¢â‚¬Â¦', 'wub-commerce-engine' ),
+						'loading'  => __( 'LoadingÃ¢â‚¬Â¦', 'wub-commerce-engine' ),
 						'added'    => __( 'Added to cart', 'wub-commerce-engine' ),
 						'details'  => __( 'View full details', 'wub-commerce-engine' ),
+						'choose'   => __( 'Choose an option', 'wub-commerce-engine' ),
+						'noMatch'  => __( 'This combination is unavailable. Please choose another option.', 'wub-commerce-engine' ),
 						'options'  => __( 'Choose options', 'wub-commerce-engine' ),
 						'soldOut'  => __( 'Out of stock', 'wub-commerce-engine' ),
 						'failed'   => __( 'Could not add this product. Open the product page to continue.', 'wub-commerce-engine' ),

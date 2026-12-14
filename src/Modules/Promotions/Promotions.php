@@ -134,7 +134,7 @@ final class Promotions extends AbstractModule {
 		}
 
 		$lines = preg_split( '/\r\n|\r|\n/', (string) ( $attributes['messages'] ?? '' ) );
-		$lines = array_values( array_filter( array_map( 'trim', false === $lines ? array() : $lines ), 'strlen' ) );
+		$lines = array_values( array_filter( array_map( 'trim', false === $lines ? array() : $lines ), static fn( string $line ): bool => '' !== $line ) );
 		if ( ! $lines ) {
 			return '';
 		}

@@ -20,7 +20,7 @@ final class Meilisearch extends AbstractAdapter {
 	 * Engine name.
 	 */
 	public function name(): string {
-		return 'meilisearch';
+		return empty( $this->config['embedder'] ) ? 'meilisearch' : 'meilisearch-hybrid-' . $this->config['embedder'];
 	}
 
 	/**
@@ -41,16 +41,51 @@ final class Meilisearch extends AbstractAdapter {
 	 * @return int[]|null
 	 */
 	public function search_ids( string $term, int $limit ): ?array {
-		$response = $this->request(
-			'POST',
-			'/indexes/' . rawurlencode( $this->index ) . '/search',
+		$query = array(
+			'q'                    => $term,
+			'limit'                => $limit,
+			'attributesToRetrieve' => array( 'id' ),
+		);
+		if ( ! empty( $this->config['embedder'] ) ) {
+			$query['hybrid'] = array(
+				'embedder'      => $this->config['embedder'],
+				'semanticRatio' => max( 0.0, min( 1.0, (float) ( $this->config['semantic_ratio'] ?? 0.5 ) ) ),
+			);
+		}
+		return $this->hits( 'search', $query );
+	}
+
+	/**
+	 * Similar products from the same preconfigured embedding index.
+	 *
+	 * @param int $id    Seed product.
+	 * @param int $limit Maximum matches.
+	 * @return int[]|null
+	 */
+	public function similar( int $id, int $limit ): ?array {
+		if ( empty( $this->config['embedder'] ) ) {
+			return null;
+		}
+		return $this->hits(
+			'similar',
 			array(
-				'q'                    => $term,
+				'id'                   => $id,
+				'embedder'             => $this->config['embedder'],
 				'limit'                => $limit,
 				'attributesToRetrieve' => array( 'id' ),
-			),
-			true
+			)
 		);
+	}
+
+	/**
+	 * Extract ranked ids, falling back on transport or response errors.
+	 *
+	 * @param string              $operation Index endpoint.
+	 * @param array<string,mixed> $query     Request body.
+	 * @return int[]|null
+	 */
+	private function hits( string $operation, array $query ): ?array {
+		$response = $this->request( 'POST', '/indexes/' . rawurlencode( $this->index ) . '/' . $operation, $query, true );
 		if ( ! $this->ok( $response ) || ! is_array( $response['body']['hits'] ?? null ) ) {
 			return null;
 		}

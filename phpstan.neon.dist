@@ -8,4 +8,4 @@ parameters:
 		- phpstan-bootstrap.php
 	scanFiles:
 		- phpstan-wpcli-stub.php
-		- ../../themes/wub-shop/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php

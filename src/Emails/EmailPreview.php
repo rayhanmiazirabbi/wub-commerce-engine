@@ -102,7 +102,7 @@ final class EmailPreview {
 		}
 
 		$message = $product instanceof \WC_Product ? EmailTemplates::message( $template, $product ) : null;
-		if ( null === $message || ! $product instanceof \WC_Product ) {
+		if ( null === $message ) {
 			echo '<p>' . esc_html__( 'Add a published product to preview emails.', 'wub-commerce-engine' ) . '</p></div>';
 			return;
 		}

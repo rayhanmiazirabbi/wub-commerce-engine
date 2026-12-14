@@ -119,6 +119,10 @@ final class CheckoutTweaks {
 	 * @return mixed
 	 */
 	public function gateway_title( $title, $id = '' ) {
+		// Translations cannot load before init; other plugins may read gateway settings earlier.
+		if ( ! did_action( 'init' ) ) {
+			return $title;
+		}
 		$labels = $this->gateway_labels();
 		if ( isset( $labels[ $id ] ) && ( '' === $title || $title === $labels[ $id ]['default_title'] ) ) {
 			return $labels[ $id ]['title'];
@@ -134,6 +138,9 @@ final class CheckoutTweaks {
 	 * @return mixed
 	 */
 	public function gateway_description( $description, $id = '' ) {
+		if ( ! did_action( 'init' ) ) {
+			return $description;
+		}
 		$labels = $this->gateway_labels();
 		if ( isset( $labels[ $id ] ) && '' === trim( (string) $description ) ) {
 			return $labels[ $id ]['description'];

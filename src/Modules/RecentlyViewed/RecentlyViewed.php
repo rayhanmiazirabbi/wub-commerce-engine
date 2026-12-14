@@ -101,11 +101,13 @@ final class RecentlyViewed extends AbstractModule {
 		( new AccountTab(
 			'recently-viewed',
 			fn() => __( 'Recently viewed', 'wub-commerce-engine' ),
-			fn() => print $this->render_block(
-				array(
-					'title'     => '',
-					'limit'     => RecentlyViewedRoute::MAX_IDS,
-					'emptyText' => __( 'Products you view will show up here, on this device.', 'wub-commerce-engine' ),
+			fn() => print wp_kses_post(
+				$this->render_block(
+					array(
+						'title'     => '',
+						'limit'     => RecentlyViewedRoute::MAX_IDS,
+						'emptyText' => __( 'Products you view will show up here, on this device.', 'wub-commerce-engine' ),
+					)
 				)
 			)
 		) )->register();
