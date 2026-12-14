@@ -6,5 +6,6 @@
 	"category": "woocommerce",
 	"description": "Header icon linking to the compare page, with a live count.",
 	"textdomain": "wub-commerce-engine",
-	"supports": { "html": false }
+	"supports": { "html": false },
+	"editorScript": "file:./editor.js"
 }
