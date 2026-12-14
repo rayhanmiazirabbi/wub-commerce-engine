@@ -2,12 +2,17 @@
 /**
  * Admin screen: WooCommerce → Checkout Editor.
  *
+ * A small wp.element app (no build step) on this screen only. It saves through the
+ * wub-engine/v1/checkout-editor REST route, where everything is sanitised again.
+ *
  * @package WubEngine
  */
 
 declare( strict_types=1 );
 
 namespace WubEngine\Modules\CheckoutEditor;
+
+use Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -17,7 +22,14 @@ defined( 'ABSPATH' ) || exit;
 final class CheckoutEditorPage {
 
 	private const SLUG   = 'wub-checkout-editor';
-	private const ACTION = 'wub_engine_checkout_editor';
+	private const HANDLE = 'wub-engine-checkout-editor';
+
+	/**
+	 * Hook suffix of the page.
+	 *
+	 * @var string
+	 */
+	private string $hook = '';
 
 	/**
 	 * Constructor.
@@ -27,18 +39,18 @@ final class CheckoutEditorPage {
 	public function __construct( private CheckoutConfig $config ) {}
 
 	/**
-	 * Hook the page and the save handler.
+	 * Hook the page.
 	 */
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
-		add_action( 'admin_post_' . self::ACTION, array( $this, 'save' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 	}
 
 	/**
 	 * Add the submenu under WooCommerce.
 	 */
 	public function add_page(): void {
-		add_submenu_page(
+		$hook       = add_submenu_page(
 			'woocommerce',
 			__( 'Checkout Editor', 'wub-commerce-engine' ),
 			__( 'Checkout Editor', 'wub-commerce-engine' ),
@@ -46,123 +58,198 @@ final class CheckoutEditorPage {
 			self::SLUG,
 			array( $this, 'render' )
 		);
+		$this->hook = is_string( $hook ) ? $hook : '';
 	}
 
 	/**
-	 * Save the form or apply the preset.
+	 * Load the editor app on this screen only.
+	 *
+	 * @param string $hook Current admin page hook.
 	 */
-	public function save(): void {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'wub-commerce-engine' ), 403 );
+	public function enqueue( $hook ): void {
+		if ( '' === $this->hook || $hook !== $this->hook ) {
+			return;
 		}
-		check_admin_referer( self::ACTION );
-
-		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised in CheckoutConfig::sanitize().
-		if ( isset( $_POST['wub_phone_first'] ) ) {
-			$this->config->save( $this->config->phone_first() );
-		} else {
-			$this->config->save( isset( $_POST['wub'] ) && is_array( $_POST['wub'] ) ? wp_unslash( $_POST['wub'] ) : array() );
-		}
-		// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'  => self::SLUG,
-					'saved' => 1,
-				),
-				admin_url( 'admin.php' )
-			)
+		wp_enqueue_style( 'wp-components' );
+		wp_enqueue_style( self::HANDLE, WUB_ENGINE_URL . 'assets/checkout-editor/editor.css', array( 'wp-components' ), WUB_ENGINE_VERSION );
+		wp_enqueue_script(
+			self::HANDLE,
+			WUB_ENGINE_URL . 'assets/checkout-editor/editor.js',
+			array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ),
+			WUB_ENGINE_VERSION,
+			true
 		);
-		exit;
+		wp_set_script_translations( self::HANDLE, 'wub-commerce-engine' );
+		wp_add_inline_script( self::HANDLE, 'window.wubCheckoutEditor = ' . wp_json_encode( $this->boot_data() ) . ';', 'before' );
 	}
 
 	/**
-	 * Render the page.
+	 * Render the mount point.
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$c = $this->config->get();
+		echo '<div class="wrap wub-ce-wrap"><h1>' . esc_html__( 'Checkout Editor', 'wub-commerce-engine' ) . '</h1>';
+		echo '<div id="wub-checkout-editor"><p>' . esc_html__( 'Loading…', 'wub-commerce-engine' ) . '</p></div>';
+		echo '<noscript><p>' . esc_html__( 'The checkout editor needs JavaScript.', 'wub-commerce-engine' ) . '</p></noscript></div>';
+	}
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Checkout Editor', 'wub-commerce-engine' ) . '</h1>';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
-		if ( isset( $_GET['saved'] ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Saved.', 'wub-commerce-engine' ) . '</p></div>';
-		}
-		echo '<p>' . esc_html__( 'Controls fields on the WooCommerce Checkout block. Turn this module off in the engine module manager to restore stock checkout.', 'wub-commerce-engine' ) . '</p>';
-
-		printf( '<form method="post" action="%s">', esc_url( admin_url( 'admin-post.php' ) ) );
-		printf( '<input type="hidden" name="action" value="%s">', esc_attr( self::ACTION ) );
-		wp_nonce_field( self::ACTION );
-
-		echo '<h2>' . esc_html__( 'Core fields', 'wub-commerce-engine' ) . '</h2><table class="form-table" role="presentation">';
-		$names = array(
-			'phone'     => __( 'Phone', 'wub-commerce-engine' ),
-			'company'   => __( 'Company', 'wub-commerce-engine' ),
-			'address_2' => __( 'Address line 2', 'wub-commerce-engine' ),
+	/**
+	 * Everything the app needs on first paint.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function boot_data(): array {
+		return array(
+			'config'      => $this->config->get(),
+			'defaults'    => $this->config->defaults(),
+			'core'        => $this->core_fields(),
+			'countries'   => function_exists( 'WC' ) ? WC()->countries->get_countries() : array(),
+			'shipping'    => $this->shipping_methods(),
+			'payments'    => $this->gateways(),
+			'currency'    => function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ) : '',
+			'limits'      => array(
+				'fields' => CheckoutConfig::MAX_FIELDS,
+				'rules'  => CheckoutConfig::MAX_COUNTRY_RULES,
+			),
+			'notices'     => $this->notices(),
+			'checkoutUrl' => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
+			'settingsUrl' => admin_url( 'admin.php?page=wc-settings&tab=account' ),
+			'modulesUrl'  => admin_url( 'admin.php?page=wub-engine-modules' ),
+			'termsPage'   => function_exists( 'wc_terms_and_conditions_page_id' ) && wc_terms_and_conditions_page_id() > 0,
+			'privacyPage' => '' !== get_privacy_policy_url(),
+			'pagesUrl'    => admin_url( 'admin.php?page=wc-settings&tab=advanced' ),
+			'contact'     => CheckoutConfig::CONTACT,
+			'ruleFields'  => CheckoutConfig::country_rule_fields(),
+			'baseCountry' => function_exists( 'WC' ) ? (string) WC()->countries->get_base_country() : '',
+			'sellCount'   => function_exists( 'WC' ) ? count( array_merge( (array) WC()->countries->get_allowed_countries(), (array) WC()->countries->get_shipping_countries() ) ) : 0,
+			'accounts'    => 'yes' === get_option( 'woocommerce_enable_signup_and_login_from_checkout' ) || 'yes' !== get_option( 'woocommerce_enable_guest_checkout', 'yes' ),
 		);
-		foreach ( $names as $key => $label ) {
-			printf( '<tr><th scope="row"><label for="wub-%1$s">%2$s</label></th><td><select id="wub-%1$s" name="wub[%1$s]">', esc_attr( $key ), esc_html( $label ) );
-			$opts = array(
-				''         => __( 'Keep WooCommerce setting', 'wub-commerce-engine' ),
-				'hidden'   => __( 'Hidden', 'wub-commerce-engine' ),
-				'optional' => __( 'Optional', 'wub-commerce-engine' ),
-				'required' => __( 'Required', 'wub-commerce-engine' ),
-			);
-			foreach ( $opts as $value => $text ) {
-				printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $value ), selected( $c[ $key ] ?? '', $value, false ), esc_html( $text ) );
-			}
-			echo '</select></td></tr>';
-		}
-		echo '</table>';
+	}
 
-		echo '<h2>' . esc_html__( 'Labels and placeholders', 'wub-commerce-engine' ) . '</h2><table class="form-table" role="presentation">';
-		foreach ( CheckoutConfig::LABELLED as $key ) {
-			printf(
-				'<tr><th scope="row">%1$s</th><td><input type="text" class="regular-text" name="wub[labels][%2$s][label]" value="%3$s" placeholder="%4$s"> <input type="text" class="regular-text" name="wub[labels][%2$s][placeholder]" value="%5$s" placeholder="%6$s"></td></tr>',
-				esc_html( $key ),
-				esc_attr( $key ),
-				esc_attr( $c['labels'][ $key ]['label'] ?? '' ),
-				esc_attr__( 'Label', 'wub-commerce-engine' ),
-				esc_attr( $c['labels'][ $key ]['placeholder'] ?? '' ),
-				esc_attr__( 'Placeholder', 'wub-commerce-engine' )
+	/**
+	 * Core address fields with their stock labels, for the editor list and preview.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private function core_fields(): array {
+		// Stock wording: skip our own override filter while reading.
+		CheckoutEditor::$bypass = true;
+		$defaults               = function_exists( 'WC' ) ? (array) WC()->countries->get_default_address_fields() : array();
+		CheckoutEditor::$bypass = false;
+		$out                    = array();
+		foreach ( CheckoutConfig::CORE as $key => $allowed ) {
+			$out[ $key ] = array(
+				'label'    => isset( $defaults[ $key ]['label'] ) ? wp_strip_all_tags( (string) $defaults[ $key ]['label'] ) : ucwords( str_replace( '_', ' ', $key ) ),
+				'required' => ! empty( $defaults[ $key ]['required'] ),
+				'allowed'  => $allowed,
 			);
 		}
-		echo '</table>';
+		$out['phone']['label']    = __( 'Phone', 'wub-commerce-engine' );
+		$out['email']['label']    = __( 'Email address', 'wub-commerce-engine' );
+		$out['email']['required'] = true;
+		return $out;
+	}
 
-		echo '<h2>' . esc_html__( 'Postcode', 'wub-commerce-engine' ) . '</h2><p><label>' . esc_html__( 'Optional for these countries (two-letter codes, comma separated)', 'wub-commerce-engine' ) . '<br>';
-		printf( '<input type="text" class="regular-text" name="wub[postcode_optional]" value="%s"></label></p>', esc_attr( implode( ', ', (array) $c['postcode_optional'] ) ) );
-
-		echo '<h2>' . esc_html__( 'Custom fields', 'wub-commerce-engine' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Saved on the order by WooCommerce and shown in order admin, emails and the Store API. Leave a row blank to remove it. Select options are comma separated.', 'wub-commerce-engine' ) . '</p>';
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Key', 'wub-commerce-engine' ) . '</th><th>' . esc_html__( 'Label', 'wub-commerce-engine' ) . '</th><th>' . esc_html__( 'Type', 'wub-commerce-engine' ) . '</th><th>' . esc_html__( 'Location', 'wub-commerce-engine' ) . '</th><th>' . esc_html__( 'Required', 'wub-commerce-engine' ) . '</th><th>' . esc_html__( 'Options', 'wub-commerce-engine' ) . '</th></tr></thead><tbody>';
-		$rows = array_pad( (array) $c['fields'], min( count( (array) $c['fields'] ) + 2, CheckoutConfig::MAX_FIELDS ), array() );
-		foreach ( $rows as $i => $row ) {
-			echo '<tr>';
-			printf( '<td><input type="text" name="wub[fields][%1$d][slug]" value="%2$s"></td>', (int) $i, esc_attr( $row['slug'] ?? '' ) );
-			printf( '<td><input type="text" name="wub[fields][%1$d][label]" value="%2$s"></td>', (int) $i, esc_attr( $row['label'] ?? '' ) );
-			printf( '<td><select name="wub[fields][%d][type]">', (int) $i );
-			foreach ( CheckoutConfig::TYPES as $type ) {
-				printf( '<option value="%1$s"%2$s>%1$s</option>', esc_attr( $type ), selected( $row['type'] ?? 'text', $type, false ) );
+	/**
+	 * Shipping method types (flat_rate, local_pickup, …).
+	 *
+	 * @return array<string,string>
+	 */
+	private function shipping_methods(): array {
+		$out = array();
+		if ( function_exists( 'WC' ) ) {
+			foreach ( (array) WC()->shipping()->get_shipping_methods() as $id => $method ) {
+				$out[ (string) $id ] = wp_strip_all_tags( (string) $method->method_title );
 			}
-			echo '</select></td>';
-			printf( '<td><select name="wub[fields][%d][location]">', (int) $i );
-			foreach ( CheckoutConfig::LOCATIONS as $where ) {
-				printf( '<option value="%1$s"%2$s>%1$s</option>', esc_attr( $where ), selected( $row['location'] ?? 'order', $where, false ) );
-			}
-			echo '</select></td>';
-			printf( '<td><input type="checkbox" name="wub[fields][%1$d][required]" value="1"%2$s></td>', (int) $i, checked( ! empty( $row['required'] ), true, false ) );
-			printf( '<td><input type="text" name="wub[fields][%1$d][options]" value="%2$s"></td>', (int) $i, esc_attr( implode( ', ', (array) ( $row['options'] ?? array() ) ) ) );
-			echo '</tr>';
 		}
-		echo '</tbody></table>';
+		$out['pickup_location'] = $out['pickup_location'] ?? __( 'Local pickup', 'wub-commerce-engine' );
+		// Legacy and block local pickup share a title; show the id so they can be told apart.
+		$counts = array_count_values( $out );
+		foreach ( $out as $id => $title ) {
+			if ( $counts[ $title ] > 1 ) {
+				$out[ $id ] = $title . ' (' . $id . ')';
+			}
+		}
+		return $out;
+	}
 
-		submit_button( __( 'Save changes', 'wub-commerce-engine' ), 'primary', 'submit', false );
-		echo ' ';
-		submit_button( __( 'Apply phone-first preset', 'wub-commerce-engine' ), 'secondary', 'wub_phone_first', false );
-		echo '<p class="description">' . esc_html__( 'Phone-first: phone required, company and address line 2 hidden. For cash-on-delivery stores. Other settings are kept.', 'wub-commerce-engine' ) . '</p>';
-		echo '</form></div>';
+	/**
+	 * Enabled payment gateways.
+	 *
+	 * @return array<string,string>
+	 */
+	private function gateways(): array {
+		$out = array();
+		if ( function_exists( 'WC' ) ) {
+			foreach ( (array) WC()->payment_gateways()->payment_gateways() as $id => $gateway ) {
+				if ( 'yes' === ( $gateway->enabled ?? 'no' ) ) {
+					$out[ (string) $id ] = wp_strip_all_tags( (string) $gateway->get_title() );
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Compatibility warnings: classic checkout page and plugins not declared Checkout-block compatible.
+	 *
+	 * @return array<int,array{type:string,text:string}>
+	 */
+	private function notices(): array {
+		$notices = array();
+
+		if ( class_exists( CartCheckoutUtils::class ) && ! CartCheckoutUtils::is_checkout_block_default() ) {
+			$notices[] = array(
+				'type' => 'warning',
+				'text' => __( 'Your checkout page uses the classic shortcode. Labels, visibility, order, order notes and terms still apply; custom fields and conditions need the Checkout block.', 'wub-commerce-engine' ),
+			);
+		}
+
+		if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
+			$notices[] = array(
+				'type' => 'error',
+				'text' => __( 'This WooCommerce version has no Additional Checkout Fields API. Custom fields are disabled until WooCommerce is updated.', 'wub-commerce-engine' ),
+			);
+		}
+
+		$incompatible = $this->incompatible_plugins();
+		if ( $incompatible ) {
+			$notices[] = array(
+				'type' => 'warning',
+				/* translators: %s: comma-separated plugin names. */
+				'text' => sprintf( __( 'Not declared compatible with the Checkout block: %s. Test checkout with these active, or switch the checkout page to the classic shortcode.', 'wub-commerce-engine' ), implode( ', ', $incompatible ) ),
+			);
+		}
+
+		return $notices;
+	}
+
+	/**
+	 * Active plugins that declare themselves incompatible with cart and checkout blocks.
+	 *
+	 * @return array<int,string>
+	 */
+	private function incompatible_plugins(): array {
+		if ( ! function_exists( 'wc_get_container' ) || ! class_exists( \Automattic\WooCommerce\Internal\Features\FeaturesController::class ) ) {
+			return array();
+		}
+		try {
+			$controller = wc_get_container()->get( \Automattic\WooCommerce\Internal\Features\FeaturesController::class );
+			$plugins    = (array) ( $controller->get_compatible_plugins_for_feature( 'cart_checkout_blocks', true )['incompatible'] ?? array() );
+		} catch ( \Throwable $e ) {
+			return array();
+		}
+		if ( ! function_exists( 'get_plugin_data' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$names = array();
+		foreach ( $plugins as $file ) {
+			$path    = WP_PLUGIN_DIR . '/' . $file;
+			$data    = is_readable( $path ) ? get_plugin_data( $path, false, false ) : array();
+			$names[] = (string) ( $data['Name'] ?? $file );
+		}
+		return $names;
 	}
 }
