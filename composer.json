@@ -3,7 +3,10 @@
 	"description": "Optional commerce modules for the WUB Shop theme.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
-	"require": { "php": ">=8.2" },
+	"require": {
+		"php": ">=8.2",
+		"minishlink/web-push": "^9.0"
+	},
 	"require-dev": {
 		"wp-coding-standards/wpcs": "^3.1",
 		"phpcompatibility/phpcompatibility-wp": "^2.1",

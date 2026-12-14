@@ -174,6 +174,7 @@ final class BackInStock extends AbstractModule {
 		foreach ( $rows as $row ) {
 			if ( $this->send_email( $row->email, $target ) ) {
 				$this->store()->delete( (int) $row->id );
+				do_action( 'wub_engine_stock_notified', (int) $row->user_id, $product_id );
 			}
 		}
 

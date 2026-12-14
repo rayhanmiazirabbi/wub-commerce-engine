@@ -25,6 +25,9 @@ use WubEngine\Modules\QuickBuy\QuickBuy;
 use WubEngine\Modules\RecentlyViewed\RecentlyViewed;
 use WubEngine\Modules\Reviews\Reviews;
 use WubEngine\Modules\Swatches\Swatches;
+use WubEngine\Modules\CheckoutExperiment\CheckoutExperiment;
+use WubEngine\Modules\Configurator\Configurator;
+use WubEngine\Modules\StoreApp\StoreApp;
 use WubEngine\Modules\Wishlist\Wishlist;
 
 defined( 'ABSPATH' ) || exit;
@@ -107,6 +110,9 @@ final class Plugin {
 		$this->registry->add( new RecentlyViewed( $this->settings ) );
 		$this->registry->add( new Reviews( $this->settings ) );
 		$this->registry->add( new Swatches( $this->settings ) );
+		$this->registry->add( new CheckoutExperiment( $this->settings ) );
+		$this->registry->add( new Configurator( $this->settings ) );
+		$this->registry->add( new StoreApp( $this->settings ) );
 		$this->registry->add( new Wishlist( $this->settings ) );
 
 		/**

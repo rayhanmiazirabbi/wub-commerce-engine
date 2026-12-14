@@ -64,7 +64,8 @@ final class SubscriptionStore {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				'INSERT IGNORE INTO ' . $this->table() . ' (product_id, variation_id, email, user_id, created_gmt) VALUES (%d, %d, %s, %d, %s)', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+				'INSERT IGNORE INTO %i (product_id, variation_id, email, user_id, created_gmt) VALUES (%d, %d, %s, %d, %s)',
+				$this->table(),
 				$product_id,
 				$variation_id,
 				strtolower( $email ),
@@ -81,14 +82,15 @@ final class SubscriptionStore {
 	 * @param int $product_id   Product id (the variation id when $variation_id is set, see below).
 	 * @param int $variation_id Variation id, or 0 for a simple product.
 	 * @param int $limit        Maximum rows.
-	 * @return array<int,object{id:string,email:string,product_id:string,variation_id:string}>
+	 * @return array<int,object{id:string,email:string,user_id:string,product_id:string,variation_id:string}>
 	 */
 	public function waiting( int $product_id, int $variation_id, int $limit ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, email, product_id, variation_id FROM ' . $this->table() . ' WHERE product_id = %d AND variation_id = %d ORDER BY id ASC LIMIT %d', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+				'SELECT id, email, user_id, product_id, variation_id FROM %i WHERE product_id = %d AND variation_id = %d ORDER BY id ASC LIMIT %d',
+				$this->table(),
 				$product_id,
 				$variation_id,
 				$limit
@@ -118,7 +120,8 @@ final class SubscriptionStore {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, product_id, variation_id, created_gmt FROM ' . $this->table() . ' WHERE email = %s', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+				'SELECT id, product_id, variation_id, created_gmt FROM %i WHERE email = %s',
+				$this->table(),
 				strtolower( $email )
 			)
 		);
@@ -152,7 +155,8 @@ final class SubscriptionStore {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, product_id, variation_id, created_gmt FROM ' . $this->table() . ' WHERE user_id = %d ORDER BY id DESC LIMIT 100', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+				'SELECT id, product_id, variation_id, created_gmt FROM %i WHERE user_id = %d ORDER BY id DESC LIMIT 100',
+				$this->table(),
 				$user_id
 			)
 		);
@@ -171,6 +175,14 @@ final class SubscriptionStore {
 		if ( $user_id < 1 ) {
 			return false;
 		}
-		return (int) $wpdb->delete( $this->table(), array( 'id' => $id, 'user_id' => $user_id ), array( '%d', '%d' ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		return (int) $wpdb->delete(
+			$this->table(),
+			array(
+				'id'      => $id,
+				'user_id' => $user_id,
+			),
+			array( '%d', '%d' )
+		) > 0;
 	}
 }
