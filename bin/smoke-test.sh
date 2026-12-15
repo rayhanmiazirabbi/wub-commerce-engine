@@ -87,7 +87,11 @@ for option in woocommerce_cart_page_id woocommerce_checkout_page_id woocommerce_
 	[[ $id =~ ^[1-9][0-9]*$ ]] && paths+=( "/?page_id=$id" )
 done
 
-php -S 127.0.0.1:8080 -t "$wp_dir" > /tmp/php-server.log 2>&1 &
+# The runner's PHP 8.2 built-in server segfaulted intermittently (null pointer
+# inside the PHP binary, on different pages, with or without our code), most
+# likely in opcache/JIT. Serve without them so the smoke test stays deterministic.
+php -d opcache.enable=0 -d opcache.enable_cli=0 -d opcache.jit=disable \
+	-S 127.0.0.1:8080 -t "$wp_dir" > /tmp/php-server.log 2>&1 &
 server_pid=$!
 sleep 2
 
