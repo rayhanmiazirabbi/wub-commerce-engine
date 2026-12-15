@@ -5,7 +5,8 @@
 	"license": "GPL-2.0-or-later",
 	"require": {
 		"php": ">=8.2",
-		"minishlink/web-push": "^9.0"
+		"minishlink/web-push": "^9.0",
+		"wub/updater": "^1.0"
 	},
 	"require-dev": {
 		"wp-coding-standards/wpcs": "^3.1",
@@ -28,5 +29,11 @@
 	"scripts": {
 		"lint": "phpcs",
 		"analyse": "phpstan analyse --memory-limit=1G"
+	},
+	"repositories": {
+		"wub-updater": {
+			"type": "vcs",
+			"url": "https://github.com/rayhanmiazirabbi/wub-updater"
+		}
 	}
 }

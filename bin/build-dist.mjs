@@ -35,7 +35,12 @@ const SLUG = 'wub-commerce-engine';
 const MAIN_FILE = `${ SLUG }.php`;
 const VERSION_CONSTANT = 'WUB_ENGINE_VERSION';
 const ROOT = fileURLToPath( new URL( '..', import.meta.url ) );
-const REQUIRED = [ MAIN_FILE, 'LICENSE', 'vendor/autoload.php' ];
+const REQUIRED = [
+	MAIN_FILE,
+	'LICENSE',
+	'vendor/autoload.php',
+	'vendor/wub/updater/src/Updater.php',
+];
 const FORBIDDEN =
 	/^(tests|bin|node_modules|\.github|dist)\/|(^|\/)\.env(\.|$)|^vendor\/bin\//;
 

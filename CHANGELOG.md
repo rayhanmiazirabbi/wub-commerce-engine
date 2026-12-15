@@ -15,6 +15,9 @@ the GitHub release notes and the "View details" changelog in WordPress.
   smoke-installs and publishes it on version tags.
 - CI: PHP lint, PHPCS, PHPStan and smoke scripts on PHP 8.2 and 8.4.
 - GPL-2.0-or-later `LICENSE` file.
+- Updates from GitHub releases in Dashboard → Updates via `wub/updater`
+  (`Update URI` header, SHA-256 verified downloads; loaded only in wp-admin,
+  cron and WP-CLI).
 
 ## [0.1.0] - 2026-12-14
 

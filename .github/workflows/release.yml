@@ -27,6 +27,7 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       SLUG: wub-commerce-engine
+      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,6 +87,7 @@ jobs:
           wp plugin install "$GITHUB_WORKSPACE/dist/$SLUG-${TAG#v}.zip" --activate
           test "$(wp plugin get "$SLUG" --field=status)" = "active"
           test "$(wp plugin get "$SLUG" --field=version)" = "${TAG#v}"
+          wp eval 'exit( has_filter( "update_plugins_github.com" ) ? 0 : 1 );' || { echo "::error::GitHub updater not registered"; exit 1; }
           product=$(wp post create --post_type=product --post_status=publish --post_title='Smoke product' --porcelain)
           wp post meta update "$product" _regular_price 100
           wp post meta update "$product" _price 100
