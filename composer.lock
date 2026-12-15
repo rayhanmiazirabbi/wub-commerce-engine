@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ce4c9e26d560f46757338e18ae912c2f",
+    "content-hash": "5a58e7fb6aedfb9186b6a56c93e68406",
     "packages": [
         {
             "name": "brick/math",
@@ -1331,6 +1331,60 @@
                 "source": "https://github.com/web-token/jwt-unsecured/tree/4.3.1"
             },
             "time": "2026-11-08T12:30:03+00:00"
+        },
+        {
+            "name": "wub/updater",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:rayhanmiazirabbi/wub-updater.git",
+                "reference": "ea08204b917d086b1eb154be8bcfbd436fb3ac8a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/rayhanmiazirabbi/wub-updater/zipball/ea08204b917d086b1eb154be8bcfbd436fb3ac8a",
+                "reference": "ea08204b917d086b1eb154be8bcfbd436fb3ac8a",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+                "phpcompatibility/phpcompatibility-wp": "^2.1",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^11.5",
+                "szepeviktor/phpstan-wordpress": "^2.0",
+                "wp-coding-standards/wpcs": "^3.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "WubUpdater\\V1\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "WubUpdater\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "phpcs"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=1G"
+                ],
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "Updates a WordPress theme or plugin from its GitHub releases through WordPress's own update screens.",
+            "time": "2026-12-15T04:01:19+00:00"
         }
     ],
     "packages-dev": [
