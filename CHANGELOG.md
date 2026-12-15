@@ -9,6 +9,8 @@ the GitHub release notes and the "View details" changelog in WordPress.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 - Release pipeline: `bin/build-dist.mjs` packages the plugin zip (with
   production `vendor/`), update manifest and checksum; `release.yml` tests,
@@ -18,10 +20,6 @@ the GitHub release notes and the "View details" changelog in WordPress.
 - Updates from GitHub releases in Dashboard → Updates via `wub/updater`
   (`Update URI` header, SHA-256 verified downloads; loaded only in wp-admin,
   cron and WP-CLI).
-
-## [0.1.0] - 2026-12-14
-
-### Added
 - Switchable commerce modules for the WUB Shop theme: wishlist, compare,
   quick buy, recently viewed, back in stock, product info, product Q&A,
   reviews, swatches, configurator, promotions, cart extras, multistep
