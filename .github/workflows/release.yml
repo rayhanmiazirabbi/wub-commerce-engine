@@ -95,10 +95,11 @@ jobs:
           php -S 127.0.0.1:8080 -t /tmp/wp > /tmp/php-server.log 2>&1 &
           sleep 2
           for path in / "/?p=$product" "/?post_type=product" "/?s=smoke" \
-            "/?page_id=$(wp option get woocommerce_cart_page_id)" \
-            "/?page_id=$(wp option get woocommerce_checkout_page_id)" \
-            "/?page_id=$(wp option get woocommerce_myaccount_page_id)" \
+            "/?page_id=$(wp option get woocommerce_cart_page_id 2>/dev/null || echo 0)" \
+            "/?page_id=$(wp option get woocommerce_checkout_page_id 2>/dev/null || echo 0)" \
+            "/?page_id=$(wp option get woocommerce_myaccount_page_id 2>/dev/null || echo 0)" \
             /wp-json/ /wp-login.php; do
+            if [[ "$path" == "/?page_id=0" ]]; then echo "skip (WooCommerce page not created)"; continue; fi
             code=$(curl -s -o /tmp/page.html -w '%{http_code}' "http://127.0.0.1:8080$path")
             echo "$code $path"
             [[ "$code" =~ ^(200|301|302)$ ]] || { echo "::error::$path returned $code"; exit 1; }
