@@ -133,6 +133,9 @@ final class Compare extends AbstractModule {
 		);
 	}
 
+	/**
+	 * Print the compare button for the current loop product.
+	 */
 	public function echo_button(): void {
 		global $product;
 		if ( $product instanceof \WC_Product ) {
