@@ -48,19 +48,29 @@ wp core install --url=http://127.0.0.1:8080 --title=Smoke --admin_user=smoke \
 wp rewrite structure '/%postname%/'
 wp plugin install woocommerce --activate
 
-# Diagnostics: the zip as PHP and WordPress itself see it.
-ls -la "$zip"
-php -r '$z = new ZipArchive(); $r = $z->open( $argv[1], ZipArchive::CHECKCONS ); echo "ZipArchive open: ", var_export( $r, true ), ", entries: ", $z->numFiles ?? 0, ", first: ", $z->getNameIndex( 0 ), PHP_EOL;' "$zip"
-SMOKE_ZIP="$zip" wp eval 'require_once ABSPATH . "wp-admin/includes/file.php"; WP_Filesystem(); $d = get_temp_dir() . "unzip-check"; $r = unzip_file( getenv( "SMOKE_ZIP" ), $d ); echo "unzip_file: ", is_wp_error( $r ) ? $r->get_error_code() . " " . $r->get_error_message() : "ok", "; top level: ", implode( ",", array_diff( scandir( $d ) ?: [], [ ".", ".." ] ) ), PHP_EOL;'
-echo "filesystem method: $(wp eval 'require_once ABSPATH . "wp-admin/includes/file.php"; echo get_filesystem_method();')"
+# WP-CLI fakes an admin request for install commands, which fires admin_init;
+# right after activation WooCommerce's setup wizard redirects and exits there,
+# silently aborting the install. Clear that flag and install in CLI context.
+wp transient delete _wc_activation_redirect || true
+
+# The zip as WordPress itself unpacks it.
+SMOKE_ZIP="$zip" wp eval '
+	require_once ABSPATH . "wp-admin/includes/file.php";
+	WP_Filesystem();
+	$dir = get_temp_dir() . "smoke-unzip";
+	$result = unzip_file( getenv( "SMOKE_ZIP" ), $dir );
+	if ( is_wp_error( $result ) ) { WP_CLI::error( "unzip_file: " . $result->get_error_message() ); }
+	$top = array_values( array_diff( scandir( $dir ) ?: [], [ ".", ".." ] ) );
+	WP_CLI::log( "unzip_file ok, top level: " . implode( ",", $top ) );
+'
 
 if [[ $type == theme ]]; then
-	wp theme install "$zip" --activate --debug 2>&1 | sed '/^Debug (bootstrap)/d' | tail -n 60
+	wp theme install "$zip" --activate --context=cli
 	wp theme list
 	test "$(wp theme list --status=active --field=name)" = "$slug"
 	test "$(wp theme get "$slug" --field=version)" = "$version"
 else
-	wp plugin install "$zip" --activate --debug 2>&1 | sed '/^Debug (bootstrap)/d' | tail -n 60
+	wp plugin install "$zip" --activate --context=cli
 	wp plugin list
 	test "$(wp plugin get "$slug" --field=status)" = "active"
 	test "$(wp plugin get "$slug" --field=version)" = "$version"
