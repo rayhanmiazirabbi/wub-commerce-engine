@@ -1,0 +1,124 @@
+name: Release
+
+# Push a tag matching the plugin header Version (e.g. v1.2.3, or v1.3.0-beta.1
+# for a pre-release) to build, smoke-test and publish the plugin package.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: Build, smoke-test, publish
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      SLUG: wub-commerce-engine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Stable releases must be on master
+        run: |
+          if [[ "$TAG" != *-* ]] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$TAG is not on master. Merge first, or tag a pre-release (vX.Y.Z-beta.N)."
+            exit 1
+          fi
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2, wp-cli
+          extensions: bcmath, gmp, mbstring, openssl, curl, sodium, mysqli
+          coverage: none
+
+      - name: Install runtime PHP dependencies
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --classmap-authoritative
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Package
+        run: node bin/build-dist.mjs --tag "$TAG"
+
+      - name: Inspect package
+        run: |
+          zip="dist/$SLUG-${TAG#v}.zip"
+          unzip -tq "$zip"
+          roots=$(unzip -Z1 "$zip" | cut -d/ -f1 | sort -u)
+          test "$roots" = "$SLUG" || { echo "::error::Unexpected zip roots: $roots"; exit 1; }
+          (cd dist && sha256sum -c "$SLUG-${TAG#v}.zip.sha256")
+          mkdir -p /tmp/pkg && unzip -q "$zip" -d /tmp/pkg
+          find /tmp/pkg -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Smoke test in WordPress + WooCommerce
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql.service
+          mysql -uroot -proot -e 'CREATE DATABASE wp;'
+          mkdir /tmp/wp && cd /tmp/wp
+          wp core download --quiet
+          wp config create --dbname=wp --dbuser=root --dbpass=root --dbhost=127.0.0.1 \
+            --extra-php <<'PHP'
+          define( 'WP_DEBUG', true );
+          define( 'WP_DEBUG_LOG', '/tmp/wp-debug.log' );
+          define( 'WP_DEBUG_DISPLAY', false );
+          PHP
+          wp core install --url=http://127.0.0.1:8080 --title=Smoke --admin_user=smoke \
+            --admin_password="$(openssl rand -hex 16)" --admin_email=smoke@example.test --skip-email
+          wp rewrite structure '/%postname%/'
+          wp plugin install woocommerce --activate --quiet
+          wp plugin install "$GITHUB_WORKSPACE/dist/$SLUG-${TAG#v}.zip" --activate
+          test "$(wp plugin get "$SLUG" --field=status)" = "active"
+          test "$(wp plugin get "$SLUG" --field=version)" = "${TAG#v}"
+          product=$(wp post create --post_type=product --post_status=publish --post_title='Smoke product' --porcelain)
+          wp post meta update "$product" _regular_price 100
+          wp post meta update "$product" _price 100
+
+          php -S 127.0.0.1:8080 -t /tmp/wp > /tmp/php-server.log 2>&1 &
+          sleep 2
+          for path in / "/?p=$product" "/?post_type=product" "/?s=smoke" \
+            "/?page_id=$(wp option get woocommerce_cart_page_id)" \
+            "/?page_id=$(wp option get woocommerce_checkout_page_id)" \
+            "/?page_id=$(wp option get woocommerce_myaccount_page_id)" \
+            /wp-json/ /wp-login.php; do
+            code=$(curl -s -o /tmp/page.html -w '%{http_code}' "http://127.0.0.1:8080$path")
+            echo "$code $path"
+            [[ "$code" =~ ^(200|301|302)$ ]] || { echo "::error::$path returned $code"; exit 1; }
+          done
+
+          if grep -E "PHP (Fatal|Parse) error|plugins/$SLUG" /tmp/wp-debug.log 2>/dev/null; then
+            echo "::error::PHP errors from the plugin (see above)"
+            exit 1
+          fi
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          flags=()
+          [[ "$version" == *-* ]] && flags+=(--prerelease) || flags+=(--latest)
+          gh release create "$TAG" \
+            "dist/$SLUG-$version.zip" \
+            "dist/$SLUG-$version.zip.sha256" \
+            dist/info*.json \
+            --verify-tag \
+            --title "WUB Commerce Engine $version" \
+            --notes-file dist/release-notes.md \
+            "${flags[@]}"

@@ -2,3 +2,6 @@ vendor/
 node_modules/
 build/
 .phpcs-cache
+
+# Release packages (bin/build-dist.mjs)
+/dist/

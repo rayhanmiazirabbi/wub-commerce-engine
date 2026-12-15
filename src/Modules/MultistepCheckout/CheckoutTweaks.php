@@ -46,6 +46,7 @@ final class CheckoutTweaks {
 	 * @return mixed
 	 */
 	public function countries( $countries ) {
+		// @phpstan-ignore booleanNot.alwaysFalse (WC()->countries stays null until WooCommerce init runs.)
 		if ( ! is_array( $countries ) || ( is_admin() && ! wp_doing_ajax() ) || ! function_exists( 'WC' ) || ! WC()->countries ) {
 			return $countries;
 		}
@@ -61,12 +62,12 @@ final class CheckoutTweaks {
 	 * Phone is required unless the Checkout editor or the merchant saved a choice. Runs only when
 	 * the option has no stored value, so it cannot recurse into get_option().
 	 *
-	 * @param mixed $default Default passed by the caller.
+	 * @param mixed $default_value Default passed by the caller.
 	 * @return mixed
 	 */
-	public function phone_required( $default ) {
-		if ( 'hidden' === $default || 'optional' === $default || 'required' === $default ) {
-			return $default;
+	public function phone_required( $default_value ) {
+		if ( 'hidden' === $default_value || 'optional' === $default_value || 'required' === $default_value ) {
+			return $default_value;
 		}
 		return (string) apply_filters( 'wub_engine_checkout_phone_requirement', 'required' );
 	}
@@ -184,10 +185,10 @@ final class CheckoutTweaks {
 			esc_html( $text )
 		);
 		if ( $terms ) {
-			$content = str_replace( 'Terms and Conditions', $link( $terms, __( 'Terms and Conditions', 'woocommerce' ) ), $content );
+			$content = str_replace( 'Terms and Conditions', $link( $terms, __( 'Terms and Conditions', 'woocommerce' ) ), $content ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Reuses WooCommerce's own translation of its link label.
 		}
 		if ( '' !== $privacy ) {
-			$content = str_replace( 'Privacy Policy', $link( $privacy, __( 'Privacy Policy', 'woocommerce' ) ), $content );
+			$content = str_replace( 'Privacy Policy', $link( $privacy, __( 'Privacy Policy', 'woocommerce' ) ), $content ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Reuses WooCommerce's own translation of its link label.
 		}
 		return $content;
 	}
@@ -209,6 +210,7 @@ final class CheckoutTweaks {
 	 * Hide the VAT invoice fields on Bangladesh stores unless `wub_engine_checkout_show_vat` returns true.
 	 */
 	public function hide_vat(): void {
+		// @phpstan-ignore booleanNot.alwaysFalse (WC()->countries stays null until WooCommerce init runs.)
 		if ( ! function_exists( 'WC' ) || ! WC()->countries || ! wp_style_is( 'wub-engine-multistep-checkout', 'enqueued' ) ) {
 			return;
 		}

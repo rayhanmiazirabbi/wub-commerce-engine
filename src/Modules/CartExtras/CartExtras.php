@@ -197,9 +197,9 @@ final class CartExtras extends AbstractModule {
 	/**
 	 * Remember the coupon code as typed. WooCommerce lowercases codes before it reports errors.
 	 *
-	 * @param mixed            $response Response so far.
-	 * @param array<mixed>     $handler  Route handler.
-	 * @param \WP_REST_Request $request  Request.
+	 * @param mixed        $response Response so far.
+	 * @param array<mixed> $handler  Route handler.
+	 * @param mixed        $request  Request (a WP_REST_Request from the REST dispatcher).
 	 * @return mixed
 	 */
 	public function remember_coupon_code( $response, $handler, $request ) {

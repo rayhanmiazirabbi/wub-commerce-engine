@@ -1,0 +1,36 @@
+# Files left out of the distributable plugin zip (bin/build-dist.mjs).
+# Patterns: leading "/" anchors to the plugin root, trailing "/" matches a
+# directory and everything in it, "*" matches within one path segment.
+# Only git-tracked files plus vendor/ (from `composer install --no-dev`) are
+# considered in the first place.
+
+# Development notes
+/CHANGELOG.md
+
+# Sources and tooling
+/bin/
+/tests/
+/node_modules/
+/.github/
+/.claude/
+/dist/
+/build/
+
+# Config files
+/.gitignore
+/.distignore
+/.phpcs-cache
+/composer.json
+/composer.lock
+/phpcs.xml.dist
+/phpstan.neon.dist
+/phpstan-bootstrap.php
+/phpstan-wpcli-stub.php
+
+# Never ship
+.env
+.env.*
+*.map
+*.log
+.DS_Store
+Thumbs.db
