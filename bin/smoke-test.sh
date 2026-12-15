@@ -92,9 +92,26 @@ server_pid=$!
 sleep 2
 
 for path in "${paths[@]}"; do
-	code=$(curl -s -o /tmp/page.html -w '%{http_code}' "http://127.0.0.1:8080$path")
+	code=$(curl -s -o /tmp/page.html -w '%{http_code}' "http://127.0.0.1:8080$path") || code="no response (curl exit $?)"
 	echo "$code $path"
-	[[ $code =~ ^(200|301|302)$ ]] || { echo "::error::$path returned $code"; exit 1; }
+	if [[ ! $code =~ ^(200|301|302)$ ]]; then
+		echo "::error::$path returned $code"
+		if ! kill -0 "$server_pid" 2>/dev/null; then
+			wait "$server_pid" && echo "PHP server exited with status 0" || echo "PHP server exited with status $? (139 = segfault)"
+			server_pid=
+		fi
+		sudo dmesg 2>/dev/null | tail -n 5 || true
+		echo "::group::Same request in-process via WP-CLI"
+		SMOKE_PATH="$path" wp eval '
+			$path  = (string) wp_parse_url( getenv( "SMOKE_PATH" ), PHP_URL_PATH );
+			$route = str_starts_with( $path, "/wp-json" ) ? substr( $path, 8 ) : null;
+			if ( null === $route ) { WP_CLI::log( "not a REST path" ); return; }
+			$response = rest_do_request( new WP_REST_Request( "GET", "" === $route ? "/" : $route ) );
+			WP_CLI::log( "rest_do_request status: " . $response->get_status() . ", bytes: " . strlen( (string) wp_json_encode( $response->get_data() ) ) );
+		' || echo "wp eval exited with status $?"
+		echo "::endgroup::"
+		exit 1
+	fi
 done
 
 if grep -E "PHP (Fatal|Parse) error|${type}s/$slug/" "$debug_log" 2>/dev/null; then
