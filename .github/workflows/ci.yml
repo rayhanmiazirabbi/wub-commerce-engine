@@ -40,7 +40,7 @@ jobs:
         run: for f in tests/smoke/*.php; do echo "::group::$f"; php "$f"; echo "::endgroup::"; done
 
   package:
-    name: Package
+    name: Package and smoke test
     runs-on: ubuntu-latest
     env:
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
@@ -49,8 +49,8 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          tools: composer:v2
-          extensions: bcmath, gmp, mbstring, openssl, curl, sodium
+          tools: composer:v2, wp-cli
+          extensions: bcmath, gmp, mbstring, openssl, curl, sodium, mysqli, zip
           coverage: none
       - uses: actions/setup-node@v4
         with:
@@ -58,3 +58,7 @@ jobs:
       - run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
       - name: Build zip
         run: node bin/build-dist.mjs
+      - name: Smoke test in WordPress + WooCommerce
+        run: |
+          version=$(sed -n "s/^define( 'WUB_ENGINE_VERSION', '\\(.*\\)' );$/\\1/p" wub-commerce-engine.php)
+          bash bin/smoke-test.sh plugin wub-commerce-engine "dist/wub-commerce-engine-$version.zip" "$version"
